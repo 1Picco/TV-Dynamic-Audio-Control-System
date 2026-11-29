@@ -1,0 +1,2856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Controller – RGB &amp; Tone Designer</title>
+<style>
+:root{color-scheme:dark;--bg:#0F131D;--panel:#171E28;--panel2:#1E2834;--line:#3F4C5C;--text:#edf2f7;--muted:#a9b5c3;--accent:#64b5f6;--good:#63d69a;--bad:#ff7777;--warn:#ffc66d}
+*{box-sizing:border-box}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:1160px;margin:28px auto;padding:0 18px 42px}
+h1{font-size:25px;margin:0 0 5px}
+h2{font-size:17px;margin:0 0 14px}
+h3{font-size:13px;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sub{color:var(--muted);margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;margin:14px 0}
+.connection{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 13px;cursor:pointer;transition:border-color .15s,background .3s,transform .1s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:translateY(3px)}
+button.primary{background:#174b70;border-color:#2675a8;font-weight:600}
+button.primary:hover:not(:disabled){background:#1c5b87}
+button.danger{background:#4d1f24;border-color:#8a3840;color:#ffd6d6}
+button.danger:hover:not(:disabled){background:#63282f}
+button.active-pill{background:#174b70;border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=number]{background:#10161e;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:3px}
+#baud{font-size:13px;padding:4px 6px}
+input[type=number]:focus,input[type=text]:focus,select:focus{outline:none;border-color:var(--accent)}
+.status{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:8px}
+
+/* Battery panel */
+.battery-panel{display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;padding:12px 16px}
+.battery-icon{position:relative;order:1;width:92px;height:44px;border:2px solid #9aa8b7;border-radius:9px;padding:6px;flex:0 0 auto;margin-right:6px;cursor:grab;user-select:none;touch-action:none;transition:border-color .2s,box-shadow .2s,transform .22s cubic-bezier(.22,1.25,.36,1)}
+.battery-icon:hover{border-color:var(--accent);box-shadow:0 0 0 3px rgba(100,181,246,.14)}
+.battery-icon.grabbing{cursor:grabbing;transition:border-color .15s,box-shadow .15s;border-color:var(--accent)}
+.battery-icon.synced{border-color:var(--good);box-shadow:0 0 0 3px rgba(99,214,154,.2)}
+.battery-icon:after{content:'';position:absolute;right:-9px;top:12px;width:6px;height:16px;background:#9aa8b7;border-radius:0 3px 3px 0;transition:background .2s}
+.battery-icon:hover:after,.battery-icon.grabbing:after{background:var(--accent)}
+.battery-icon.synced:after{background:var(--good)}
+.battery-fill{display:flex;gap:3px;width:100%;height:100%;pointer-events:none;--bc:#8793a1}
+.battery-fill span{flex:1 1 0;position:relative;overflow:hidden;border-radius:3px;background:rgba(255,255,255,.09)}
+.battery-fill span:after{content:'';position:absolute;inset:0;background:var(--bc);transform:scaleX(var(--f,0));transform-origin:left;transition:transform .25s,background .25s}
+.battery-info{min-width:0;order:2;margin-left:22px}
+.battery-voltage{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.battery-message{color:var(--muted);font-size:12px}
+.battery-message.is-requesting{color:yellow}
+.battery-message:empty{display:none}
+.battery-reading{display:flex;align-items:baseline;gap:10px;flex-wrap:nowrap}
+.battery-percent{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.battery-percent:empty{display:none}
+.battery-status-row{order:4;flex:1 0 100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;min-width:0}
+.battery-status-row .battery-message{grid-column:1;justify-self:start;white-space:nowrap}
+.battery-status-row .battery-message:empty{display:block}
+.battery-quip{grid-column:2;justify-self:center;text-align:center;color:var(--muted);font-size:13px;font-style:italic;letter-spacing:.02em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;transition:opacity .3s,color .3s}
+.battery-quip.dim{opacity:.35}
+.battery-tag{order:3;margin-left:auto;color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:20px;padding:5px 10px}
+.battery-tag.good{color:var(--good);border-color:#3b8061}
+.battery-tag.warn{color:var(--warn);border-color:#8a6937}
+.battery-tag.low{color:var(--bad);border-color:#884848}
+.battery-thresholds{order:5;flex:1 0 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:0}
+.battery-thresholds-title{color:var(--muted);font-size:12px;margin-right:4px}
+.battery-threshold{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.battery-threshold-label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.battery-threshold-label svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.battery-threshold strong{font-size:14px;font-variant-numeric:tabular-nums}
+.dot{width:12px;height:12px;border-radius:50%;background:#8793a1;display:inline-block}
+.dot.ok{background:var(--good)}.dot.err{background:var(--bad)}
+
+/* Effect Selector Bar (6 items) */
+.effect-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.effect-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:13px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;text-align:center;min-height:84px;position:relative}
+.effect-btn svg{width:24px;height:24px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s,transform .15s,filter .2s;overflow:visible}
+.effect-btn:hover svg{stroke:var(--text)}
+.effect-btn.active{background:#163854;border-color:var(--accent);box-shadow:0 0 0 1px rgba(100,181,246,.35)}
+.effect-btn.active svg{stroke:var(--accent);transform:scale(1.06)}
+
+/* Function-specific Effect Button Animations */
+@keyframes animSetColor{
+  0%,100%{filter:drop-shadow(0 0 0 rgba(100,181,246,0));transform:scale(1.04)}
+  50%{filter:drop-shadow(0 0 6px rgba(100,181,246,.75));transform:scale(1.13)}
+}
+.effect-btn[data-effect="setColor"]:hover svg,
+.effect-btn[data-effect="setColor"].active svg{
+  animation:animSetColor 2.2s ease-in-out infinite;
+}
+
+@keyframes animFlash{
+  0%,100%{opacity:1;filter:drop-shadow(0 0 0 rgba(100,181,246,0));transform:scale(1.05)}
+  12%,36%{opacity:.22;filter:none;transform:scale(.96)}
+  24%,48%{opacity:1;filter:drop-shadow(0 0 7px rgba(100,181,246,.9));transform:scale(1.05)}
+}
+.effect-btn[data-effect="flash"]:hover svg,
+.effect-btn[data-effect="flash"].active svg{
+  animation:animFlash 1.6s steps(1,end) infinite;
+}
+
+@keyframes animFadeIn{
+  0%{opacity:.25;transform:translateY(3px) scale(.8)}
+  65%,100%{opacity:1;transform:translateY(-2px) scale(1.2);filter:drop-shadow(0 0 5px rgba(100,181,246,.65))}
+}
+.effect-btn[data-effect="fadeIn"]:hover svg,
+.effect-btn[data-effect="fadeIn"].active svg{
+  animation:animFadeIn 1.9s ease-out infinite;
+}
+
+@keyframes animFadeOut{
+  0%,25%{opacity:1;transform:translateY(-2px) scale(1.2);filter:drop-shadow(0 0 5px rgba(100,181,246,.65))}
+  100%{opacity:.25;transform:translateY(3px) scale(.8);filter:none}
+}
+.effect-btn[data-effect="fadeOut"]:hover svg,
+.effect-btn[data-effect="fadeOut"].active svg{
+  animation:animFadeOut 1.9s ease-in infinite;
+}
+
+@keyframes animToneWave{
+  0%,100%{opacity:.3;transform:translateX(0)}
+  45%{opacity:1;transform:translateX(1.8px)}
+}
+@keyframes animSpeakerKick{
+  0%,100%{transform:scale(1)}
+  35%{transform:scale(1.12)}
+}
+.effect-btn[data-effect="myTone"]:hover svg polygon,
+.effect-btn[data-effect="myTone"].active svg polygon{
+  transform-origin:7px 12px;
+  animation:animSpeakerKick 1.2s ease-in-out infinite;
+}
+.effect-btn[data-effect="myTone"]:hover svg path:nth-of-type(1),
+.effect-btn[data-effect="myTone"].active svg path:nth-of-type(1){
+  animation:animToneWave 1.2s ease-in-out infinite;
+}
+.effect-btn[data-effect="myTone"]:hover svg path:nth-of-type(2),
+.effect-btn[data-effect="myTone"].active svg path:nth-of-type(2){
+  animation:animToneWave 1.2s ease-in-out .22s infinite;
+}
+
+@keyframes animRepeatSpin{
+  0%{transform:rotate(0deg) scale(1.06)}
+  45%{transform:rotate(180deg) scale(1.12)}
+  55%,100%{transform:rotate(180deg) scale(1.06)}
+}
+.effect-btn[data-effect="myToneRepeat"]:hover svg,
+.effect-btn[data-effect="myToneRepeat"].active svg{
+  animation:animRepeatSpin 2.2s cubic-bezier(.34,1.35,.64,1) infinite;
+}
+.effect-title{font-size:13px;font-weight:600;line-height:1.2}
+.effect-badge{font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:99px;background:#10161e;color:var(--muted);border:1px solid var(--line)}
+.effect-btn.active .effect-badge{border-color:#2c6694;color:#a8d5ff}
+
+/* Picker & Preview Layout */
+.picker-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);gap:18px}
+.picker-row.audio-mode{grid-template-columns:1fr}
+.picker-row.audio-mode .picker-panel{display:none}
+.picker-panel{display:flex;flex-direction:column}
+.preview-panel{display:flex;flex-direction:column}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.preview-head h2{margin:0}
+.preview-actions{display:flex;gap:6px}
+.preview-actions button{padding:5px 10px;font-size:12px}
+#preview{min-height:190px;flex:1;border-radius:11px;border:1px solid #ffffff30;display:flex;flex-direction:column;justify-content:space-between;padding:14px;color:white;text-shadow:0 1px 3px rgba(0,0,0,.85);background:#000;position:relative;overflow:hidden}
+.preview-top{display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2;flex-wrap:wrap}
+.preview-pill{background:rgba(11,16,22,.74);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.preview-pill.done{border-color:rgba(99,214,154,.45);color:#b7f5d4}
+.preview-pill.running{border-color:rgba(100,181,246,.55);color:#bfe0ff}
+.preview-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;z-index:2}
+.preview-meta{font-size:13px;font-variant-numeric:tabular-nums}
+
+/* Tone Diagram inside Preview */
+.tone-diagram{display:none;flex-direction:column;justify-content:center;gap:10px;margin:10px 0;z-index:2;text-shadow:none}
+.tone-bars{display:flex;align-items:flex-end;gap:6px;height:58px;padding:8px 10px;background:rgba(10,15,22,.75);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.tone-step-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:44px;flex:1}
+.tone-bar{width:100%;max-width:34px;background:linear-gradient(180deg,var(--accent),#256396);border-radius:4px 4px 2px 2px;min-height:8px;transition:height .2s}
+.tone-bar-label{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tone-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px}
+.tone-stat{background:rgba(10,15,22,.75);border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:flex;justify-content:space-between;gap:6px}
+.tone-stat span{color:var(--muted)}
+.tone-stat strong{color:var(--text);font-variant-numeric:tabular-nums}
+.tone-stat.emphasis{border-color:#2c6694}
+.tone-stat.emphasis strong{color:#bfe0ff}
+
+/* Colour picker */
+.color-picker{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:12px;flex:1;align-items:stretch}
+.color-picker canvas{display:block;width:100%;border:1px solid #ffffff35;border-radius:8px;cursor:crosshair;touch-action:none}
+#svPicker{height:240px}
+#huePicker{height:240px;width:28px}
+.picker-caption{display:flex;justify-content:space-between;gap:10px;margin-top:7px}
+
+/* Sliders & Parameter Grid */
+.channel{display:grid;grid-template-columns:22px 1fr 64px;gap:10px;align-items:center;margin:13px 0}
+.channel label{font-weight:700}
+.channel input[type=range]{width:100%;accent-color:var(--accent)}
+.channel input[type=number]{width:64px;text-align:center;padding:6px}
+.hexrow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.hexrow input{width:105px;text-transform:uppercase}
+
+.param-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-top:8px}
+.param-field{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.param-field label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.param-field label span.unit{font-size:11px;color:#7e90a4}
+.param-field input[type=number]{width:100%;font-variant-numeric:tabular-nums}
+.param-field select{width:100%}
+.step-pills{display:flex;gap:5px;margin-top:2px;flex-wrap:wrap}
+.step-pills button{flex:1 1 auto;min-width:40px;padding:4px 6px;font-size:11px;background:#131922}
+
+/* Hardware Execution Bar */
+.hw-exec-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#121821;border:1px solid #2b445e;border-radius:10px;padding:12px 14px;margin-top:16px}
+.hw-exec-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hw-auto-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.hw-auto-label input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.serial-wire-preview{font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8bb8e8;background:#0b1016;border:1px solid var(--line);border-radius:6px;padding:4px 9px}
+
+/* Arduino Code Box */
+.arduino-code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.arduino-code{flex:1 1 320px;min-width:0;margin:0;padding:11px 13px;background:#0b1016;border:1px solid var(--line);border-radius:8px;color:#b8d9ff;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-x:auto;white-space:pre}
+textarea.arduino-code{resize:vertical;min-height:44px}
+.small{color:var(--muted);font-size:13px}
+.hw-note{background:#1a2432;border:1px solid #2b445e;border-radius:8px;padding:9px 12px;margin-top:10px;font-size:12px;color:#a9c3e0}
+.hw-note strong{color:#bfe0ff}
+
+/* Toast Notification */
+.toast{position:fixed;bottom:20px;right:20px;background:#1b2634;border:1px solid var(--accent);color:var(--text);padding:11px 15px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px;z-index:999;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:360px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast{display:flex;align-items:center;gap:10px;border-left-width:4px}
+.toast svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast.ok{border-color:#3b8061}.toast.ok svg{color:var(--good)}
+.toast.err{border-color:#884848}.toast.err svg{color:var(--bad)}
+.toast.warn{border-color:#8a6937}.toast.warn svg{color:var(--warn)}
+.toast.info svg{color:var(--accent)}
+
+/* Palette */
+.palette-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.palette-head select{min-width:160px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:9px}
+.swatch{padding:0;overflow:hidden;text-align:left;background:var(--panel2)}
+.swatch-color{height:46px;border-bottom:1px solid #ffffff25}
+.swatch-name{display:block;padding:6px 7px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custom-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+
+@media(max-width:740px){
+  .picker-row{grid-template-columns:1fr}
+  .picker-row.audio-mode{grid-template-columns:1fr}
+  .status{margin-left:0;width:100%}
+  main{margin-top:18px}
+  .effect-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Effect Recipes / Quick-Slots */
+.recipes-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.recipes-bar h2{margin:0}
+.recipe-save-group{display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:1 1 auto;justify-content:flex-end}
+.recipe-save-group input{min-width:203px;max-width:240px;padding:6px 10px;font-size:13px}
+.recipe-save-group button{padding:6px 11px;font-size:13px}
+.recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:9px}
+.recipe-card{position:relative;display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .05s}
+.recipe-card:hover{border-color:var(--accent);background:#263240}
+.recipe-card:active{transform:translateY(1px)}
+.recipe-dot{width:18px;height:18px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(255,255,255,.3);box-shadow:0 0 6px rgba(0,0,0,.4)}
+.recipe-dot.audio{background:#163854;border-color:var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:9px;font-weight:700}
+.recipe-dot.audio svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.recipe-meta{min-width:0;flex:1}
+.recipe-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.recipe-desc{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-variant-numeric:tabular-nums}
+.recipe-del{background:transparent;border:1px solid transparent;color:var(--muted);padding:2px 6px;font-size:13px;line-height:1;border-radius:5px;flex:0 0 auto}
+.recipe-del:hover{color:var(--bad);border-color:#8a3840;background:#3a1c20}
+
+/* AVR Flash / SRAM Footprint Pill */
+.mem-footprint{display:inline-flex;align-items:center;gap:8px;background:#10161e;border:1px solid #2b445e;border-radius:7px;padding:5px 10px;font:12px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:#9cc4eb;white-space:nowrap}
+.mem-footprint strong{color:#d8ecff;font-weight:600}
+.mem-sep{color:#3c5066}
+
+/* Connection State Styling */
+.battery-tag svg{width:12px;height:12px;margin-right:5px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.h-ico{display:flex;align-items:center;gap:9px}
+.h-ico svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes batteryPulse{0%,100%{border-color:#9aa8b7;box-shadow:0 0 0 0 rgba(255,119,119,0)}50%{border-color:var(--bad);box-shadow:0 0 0 4px rgba(255,119,119,.22)}}
+.battery-icon.critical{animation:batteryPulse 2.4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.battery-icon.critical{animation:none;border-color:var(--bad)}}
+#monPauseBtn.is-paused{background:#4a3a1a;border-color:#8a6937;color:var(--warn)}
+#monPauseBtn.is-paused:hover:not(:disabled){border-color:var(--warn)}
+.baud-label{display:inline-flex;align-items:center;gap:8px}
+.baud-label svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-ico{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn-ico svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.preview-actions .btn-ico svg,.mon-controls .btn-ico svg{width:14px;height:14px}
+#connectBtn{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+#connectBtn svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#connectBtn.connected{background:#4d1f24;border-color:#8a3840;color:#ffd6d6}
+#connectBtn.connected:hover{background:#63282f}
+.status{margin-left:auto;background:#0F131D;border:1px solid var(--line);border-radius:8px;padding:6px 12px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#FF7777;box-shadow:0 0 0 2px rgba(135,147,161,.2);transition:background .2s,box-shadow .2s}
+.dot.ok{background:var(--good);box-shadow:0 0 0 3px rgba(99,214,154,.25)}
+.dot.err{background:var(--bad);box-shadow:0 0 0 3px rgba(255,119,119,.25)}
+
+@keyframes heartbeatPulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 214, 154, 0.6); }
+  50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(99, 214, 154, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 214, 154, 0); }
+}
+.dot.pulse { animation: heartbeatPulse 1.4s infinite ease-in-out; background: var(--good); }
+.dot.waiting { background: var(--warn); box-shadow: 0 0 0 2px rgba(255, 198, 109, 0.25); }
+
+/* Saved port chip */
+.port-chip{display:inline-flex;align-items:center;gap:4px;margin-left:auto;background:#10161e;border:1px solid var(--line);border-radius:999px;padding:2.2px 2.2px 2.2px 10px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.port-chip:hover{border-color:var(--accent);color:var(--text)}
+.port-chip{max-width:100%}
+#portChipText{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.port-chip .port-actions{display:inline-flex;align-items:center;gap:0px;margin-left:4px;padding:2px 2px;border:1.4px solid #3d1a1e;border-radius:999px;transition:border-color .5s}
+.port-chip .port-actions:hover{border-color:#6b2f36}
+.port-chip .port-actions button{width:20px;height:20px;padding:0;border:none;border-radius:50%;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
+.port-chip .port-actions svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.port-chip .port-actions button:hover:not(:disabled){background:rgba(255,119,119,.20);color:var(--bad)}
+.port-chip .port-actions button:active:not(:disabled){transform:translateY(1px)}
+
+/* Folder tabs attached to the connection panel */
+.tabs{display:flex;gap:4px;margin:14px 0 0;padding:0 10px;position:relative;z-index:2}
+.tab-btn{padding:9px 22px;font-weight:600;background:#10161e;color:var(--muted);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;margin-bottom:-1px;position:relative}
+.tab-btn:hover:not(:disabled){color:var(--text);border-color:var(--line);background:#141b25}
+.tab-btn:active:not(:disabled){transform:none}
+.tab-btn.active{background:var(--panel);color:var(--text);border-color:var(--line);box-shadow:inset 0 2px 0 var(--accent);z-index:3}
+.battery-thresholds .tabs{margin:0 0 0 auto;padding:0;gap:8px}
+.battery-thresholds .tab-btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);color:var(--muted);border:1px solid #8898AB;border-radius:999px;margin-bottom:0;padding:6px 8px;font-weight:500;font-size:13px}
+.battery-thresholds .tab-btn span{display:none}
+.battery-thresholds .tab-btn:hover:not(:disabled){background:var(--panel2);border-color:var(--accent);color:var(--text)}
+.battery-thresholds .tab-btn.active{background:rgba(100,181,246,.14);border-color:var(--accent);color:var(--accent);padding:6px 14px;box-shadow:none}
+.battery-thresholds .tab-btn.active span{display:inline}
+.battery-thresholds .tabs.icons-only .tab-btn.active span{display:none}
+.battery-thresholds .tabs.icons-only .tab-btn.active{padding:6px 8px}
+.tab-btn svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.conn-panel{margin-top:0;border-radius:13px}
+
+/* Top row: connection + battery side by side (equal width) */
+.top-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0;align-items:stretch}
+.top-row .panel{margin:0}
+.top-row .conn-panel{display:flex;flex-direction:column;justify-content:center}
+.top-row .connection{flex-direction:column;align-items:stretch;gap:10px}
+.conn-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 25px;min-width:0}
+.top-row #connectBtn{min-width:180px;padding:6px 12px;font-size:13px}
+.top-row .status{margin-left:auto;min-width:0;white-space:nowrap;padding:4px 10px}
+.top-row .battery-thresholds-title{display:none}
+.top-row .battery-thresholds{gap:8px}
+.top-row .battery-threshold{padding:5px 8px}
+@media(max-width:900px){.top-row{grid-template-columns:1fr}}
+
+/* Monitor */
+.mon-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mon-head h2{margin:0}
+.mon-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mon-controls select{padding:6px 8px;font-size:13px}
+.mon-controls button{padding:6px 12px;font-size:13px}
+.mon-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.mon-stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.mon-stat span{color:var(--muted)}
+.mon-stat strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+#monCanvas{width:100%;height:400px;display:block;background:#0b1016;border:1px solid var(--line);border-radius:8px;cursor:crosshair}
+#monScroll{overflow-x:auto;overflow-y:hidden;height:16px;margin-top:6px;border:1px solid var(--line);border-radius:6px;background:#0b1016}
+#monScrollInner{height:1px}
+.mon-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.mon-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mon-hover{font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8bb8e8;min-height:18px;margin-top:6px}
+.mon-pill{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted)}
+.mon-pill.live{color:var(--good);border-color:#3b8061}
+.mon-pill.paused{color:var(--warn);border-color:#8a6937}
+.mon-filters{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.mon-filters label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.mon-filters input{accent-color:var(--accent)}
+#monEvents{height:240px;overflow:auto;background:#0b1016;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b8c7d8}
+.ev-row{display:flex;gap:9px;align-items:baseline}
+.ev-time{color:#6f8196;min-width:78px;font-variant-numeric:tabular-nums}
+.ev-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;align-self:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>TV Controller – RGB &amp; Tone Designer</h1>
+  <p class="sub">Pick colours, LED effects, and buzzer tones for your Arduino sketch. Preview each result, test it live over serial, and copy the ready-to-use C++ statement into your code.</p>
+
+<div class="top-row">
+<section class="panel conn-panel">
+        <div class="connection">
+      <div class="conn-row">
+        <button class="primary" id="connectBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5z"/><path d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5z"/><path d="M3 21l2.5 -2.5"/><path d="M18.5 5.5l2.5 -2.5"/><path d="M10 11l-2 2"/><path d="M13 14l-2 2"/></svg><span>Connect to Arduino</span></button>
+		<span class="port-chip" id="portChip" title="Click to choose a different port"><span id="portChipText">No port saved</span><span class="port-actions" id="portActions"><button type="button" id="portLabel" title="Set port name (e.g. COM5)" aria-label="Set port name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.828 2.828 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" id="portForget" title="Forget saved port" aria-label="Forget saved port"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></span>
+      </div>
+      <div class="conn-row">
+        <label class="small baud-label" for="baud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.64 18.36a9 9 0 1 1 12.72 0"/><path d="M12 3v2.2"/><path d="M3 12h2.2"/><path d="M21 12h-2.2"/><path d="M12 12l4.2-2.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Baud rate</span></label>
+        <select id="baud">
+          <option>9600</option><option>19200</option><option>38400</option>
+          <option selected>57600</option>
+        </select>
+        <div class="status"><span class="dot" id="dot"></span><span id="status">Not connected</span></div>
+      </div>
+    </div>
+    <p class="small" style="margin:12px 0 0">Use Chrome or Edge on a computer. Close PuTTY/Serial Monitor before connecting; only one program can normally own the COM port.</p>
+  </section>
+
+  <section class="panel battery-panel" aria-label="Battery status">
+    <div class="battery-icon" id="batteryIcon" role="button" tabindex="0" title="Click and shake battery to refresh voltage" aria-label="Shake battery to refresh voltage">
+      <div class="battery-fill" id="batteryFill"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="battery-info">
+      <div class="battery-reading"><div class="battery-voltage" id="batteryVoltage">— V</div><span class="battery-percent" id="batteryPercent"></span></div>
+    </div>
+    <span class="battery-tag" id="batteryTag">Not available</span>
+    <div class="battery-status-row">
+      <div class="battery-message" id="batteryMessage">Waiting for data</div>
+      <span class="battery-quip" id="batteryQuip">—</span>
+    </div>
+    <div class="battery-thresholds" aria-label="Automatic charging thresholds">
+      <span class="battery-thresholds-title">Charging thresholds</span>
+      <div class="battery-threshold">
+        <span class="battery-threshold-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5z"/><path d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5z"/><path d="M3 21l2.5 -2.5"/><path d="M18.5 5.5l2.5 -2.5"/><path d="M10 11l-2 2"/><path d="M13 14l-2 2"/></svg>Start charging</span>
+        <strong id="startChargingThreshold">— V</strong>
+      </div>
+      <div class="battery-threshold">
+        <span class="battery-threshold-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/><rect x="4" y="9" width="12" height="6" rx="0.5" fill="currentColor" stroke="none"/></svg>Stop charging</span>
+        <strong id="stopChargingThreshold">— V</strong>
+      </div>
+      <div class="tabs" id="tabs">
+        <button type="button" class="tab-btn active" data-tab="designer" title="Designer" aria-label="Designer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span>Effect Designer</span></button>
+        <button type="button" class="tab-btn" data-tab="monitor" title="Monitor" aria-label="Monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Status Monitor</span></button>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div id="designerView">
+  <section class="panel" aria-label="Effect selector">
+    <h2>Select LED or Audio Effect</h2>
+    <div class="effect-grid" id="effectGrid">
+      <button type="button" class="effect-btn active" data-effect="setColor">
+        <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span class="effect-title">Static Color</span>
+        <span class="effect-badge">Set Color</span>
+      </button>
+      <button type="button" class="effect-btn" data-effect="flash">
+        <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span class="effect-title">Flash</span>
+        <span class="effect-badge">Blink Color</span>
+      </button>
+      <button type="button" class="effect-btn" data-effect="fadeIn">
+        <svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>
+        <span class="effect-title">Fade In</span>
+        <span class="effect-badge">Color Fade In</span>
+      </button>
+      <button type="button" class="effect-btn" data-effect="fadeOut">
+        <svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="16 5 12 9 8 5"/></svg>
+        <span class="effect-title">Fade Out</span>
+        <span class="effect-badge">Color Fade Out</span>
+      </button>
+      <button type="button" class="effect-btn" data-effect="myTone">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span class="effect-title">Tone / Beep</span>
+        <span class="effect-badge">Audio Tone</span>
+      </button>
+      <button type="button" class="effect-btn" data-effect="myToneRepeat">
+        <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span class="effect-title">Repeat Tone</span>
+        <span class="effect-badge">Repeat Audio Tone</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Effect recipes">
+    <div class="recipes-bar">
+      <h2>Saved Effect Recipes</h2>
+      <div class="recipe-save-group">
+        <input type="text" id="recipeNameInput" maxlength="28" placeholder="Recipe name (e.g. Mute Pulse)…">
+        <button type="button" class="primary" id="saveRecipeBtn">Save Recipe</button>
+      </div>
+    </div>
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </section>
+
+  <div class="picker-row" id="pickerRow">
+    <section class="panel picker-panel" id="pickerPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <h2 style="margin:0" id="pickerHeading">Colour picker</h2>
+        <span class="small" id="pickerTargetLabel">Drives active LED colour</span>
+      </div>
+
+      <div class="color-picker">
+        <canvas id="svPicker" width="600" height="240" aria-label="Select colour saturation and brightness"></canvas>
+        <canvas id="huePicker" width="28" height="240" aria-label="Select hue"></canvas>
+      </div>
+      <div class="picker-caption small"><span>Drag inside the large area to choose the colour.</span><span>Drag the strip to change hue.</span></div>
+    </section>
+
+    <section class="panel preview-panel">
+      <div class="preview-head">
+        <h2>Live preview</h2>
+        <div class="preview-actions">
+          <button type="button" id="replayPreviewBtn" title="Replay animation from t = 0">Replay Preview</button>
+        </div>
+      </div>
+      <div id="preview">
+        <div class="preview-top">
+          <span class="preview-pill" id="previewModeBadge">Static Color</span>
+          <span class="preview-pill" id="previewPhaseBadge">Continuous</span>
+        </div>
+
+        <div class="tone-diagram" id="toneDiagram">
+          <div class="tone-bars" id="toneBars"></div>
+          <div class="tone-summary-grid" id="toneSummaryGrid"></div>
+        </div>
+
+        <div class="preview-bottom">
+          <strong id="previewHex">#F8970B</strong>
+          <span class="preview-meta" id="previewRgb">R 248 · G 151 · B 11</span>
+        </div>
+      </div>
+      <p class="small" style="margin:10px 0 0" id="previewNote">Preview respects exact effect counts and durations without artificial looping.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div id="rgbChannelSection">
+      <h2 id="rgbSectionTitle">RGB values</h2>
+      <div class="channel"><label style="color:#ff6666">R</label><input id="r" type="range" min="0" max="255" value="255"><input id="rn" type="number" min="0" max="255" value="255"></div>
+      <div class="channel"><label style="color:#70df8b">G</label><input id="g" type="range" min="0" max="255" value="80"><input id="gn" type="number" min="0" max="255" value="80"></div>
+      <div class="channel"><label style="color:#70aaff">B</label><input id="b" type="range" min="0" max="255" value="20"><input id="bn" type="number" min="0" max="255" value="20"></div>
+      <div class="hexrow">
+        <label for="hex">HEX</label><input id="hex" type="text" value="#F8970B" maxlength="7">
+        <button type="button" id="applyHex">Apply HEX</button>
+        <button type="button" id="copyHex">Copy HEX</button>
+      </div>
+    </div>
+
+    <div id="effectParamsContainer" style="margin-top:16px"></div>
+
+    <div class="hw-exec-bar" id="hwExecBar">
+      <div class="hw-exec-buttons">
+        <button type="button" id="runOnArduinoBtn" class="primary" disabled title="Connect to the Arduino first">Run on Arduino</button>
+        <button type="button" id="stopOnArduinoBtn" class="danger" disabled title="Connect to the Arduino first">Stop / Reset</button>
+        <label class="hw-auto-label" id="autoTriggerWrap" title="Optional: automatically send LED effect command when parameters or colours change">
+          <input type="checkbox" id="autoTriggerLed" checked>
+          <span>Auto-run LED on change</span>
+        </label>
+      </div>
+      <div class="serial-wire-preview" id="serialWirePreview" title="Outgoing serial command">TX: RGB_SET,248, 151, 11</div>
+    </div>
+
+    <div class="arduino-code-row">
+      <textarea class="arduino-code" id="arduinoCode" rows="1" spellcheck="false"
+        autocomplete="off"
+        aria-label="Arduino effect code — paste or edit, then press Enter or click away to apply"
+        title="Paste an Arduino statement like led.setColor(20, 255, 200); to load those settings">led.setColor(248, 151, 11);</textarea>
+      <div class="mem-footprint" id="memFootprint" title="Estimated ATmega328P call-site cost (arguments pushed + function call)">
+        <span>AVR Est:</span>
+        <strong id="memFlash">~14 B Flash</strong>
+        <span class="mem-sep">|</span>
+        <strong id="memSram">0 B SRAM</strong>
+      </div>
+      <button type="button" id="copyCode">Copy Code</button>
+    </div>
+    <p class="small" style="margin:10px 0 0">Click <strong>Run on Arduino</strong> to execute the command over serial, or copy the C++ statement into your sketch. You can also paste a statement from your sketch into the code box to load its effect and values.</p>
+  </section>
+
+  <section class="panel" id="palettePanel">
+    <div class="palette-head">
+      <h2 style="margin:0">Colour palette</h2>
+      <select id="palette">
+        <option value="basic">Basic</option>
+        <option value="warm">Warm</option>
+        <option value="cool">Cool</option>
+        <option value="pastel">Pastel</option>
+        <option value="white">Whites &amp; greys</option>
+        <option value="custom">My saved colours</option>
+      </select>
+      <span class="small" id="paletteHint">Click any swatch to apply it to the active LED colour</span>
+    </div>
+    <div class="swatches" id="swatches"></div>
+    <div class="custom-row">
+      <button type="button" id="saveColour">Save current colour to my palette</button>
+      <button type="button" id="clearCustom">Clear saved palette</button>
+      <span class="small" id="customCount"></span>
+    </div>
+  </section>
+
+  </div><!-- /designerView -->
+
+  <div id="monitorView" style="display:none">
+    <section class="panel" aria-label="Audio monitor">
+      <div class="mon-head">
+        <h2>Audio monitor</h2>
+        <div class="mon-controls">
+          <span class="mon-pill" id="monPill">Not receiving</span>
+          <label class="small" for="monWindow">Window</label>
+          <select id="monWindow">
+            <option value="10">10 s</option>
+            <option value="30" selected>30 s</option>
+            <option value="60">60 s</option>
+            <option value="120">120 s</option>
+            <option value="300">5 min</option>
+          </select>
+          <button type="button" id="monPauseBtn">Pause</button>
+          <button type="button" id="monClearBtn">Clear</button>
+          <button type="button" id="monCsvBtn" class="primary">Export CSV</button>
+        </div>
+      </div>
+      <div class="mon-stats" id="monStats"></div>
+      <canvas id="monCanvas"></canvas>
+      <div id="monScroll"><div id="monScrollInner"></div></div>
+      <div class="mon-hover" id="monHover">Hover the plot to inspect a sample.</div>
+      <div class="mon-legend" id="monLegend"></div>
+      <p class="small" style="margin:10px 0 0">The Monitor tab keeps the controller in normal operation (audio logic, IR, LED feedback) and blocks sleep while it is open. Switching to the Designer tab hands the LED back to the colour picker. Keep this browser tab visible, background tabs throttle the heartbeat.</p>
+    </section>
+
+    <section class="panel" aria-label="Monitor events">
+      <div class="mon-head">
+        <h2>Events</h2>
+        <div class="mon-filters" id="monFilters"></div>
+      </div>
+      <div id="monEvents"></div>
+    </section>
+  </div>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const channels = ['r', 'g', 'b'];
+  let START_CHARGING_V = 3.45, STOP_CHARGING_V = 4.20;  // defaults; overwritten by firmware (THRESHOLDS reply)
+
+  const BEEP_PAUSE_MS_DEFAULT = 50;
+  const BEEP_PAUSE_MS_MIN = 0;
+  const BEEP_PAUSE_MS_MAX = 1000;
+  const DURATION_MAX_MS = 255;
+  const FREQ_MIN_HZ = 1;
+  const FREQ_MAX_HZ = 20000;
+  const BEEPCOUNT_MAX = 50;
+
+  const BATTERY_QUIPS = {
+    Critical: [ "Send help.", "Running on fumes.", "It's not dead yet.", "Houston, we have a problem." ],
+    Low:      [ "Hang in there.", "Half full or half empty?", "Consider a snack.", "Charging soon, please." ],
+    Medium:   [ "Doing okay.", "Cruising altitude.", "Steady as she goes." ],
+    OK:       [ "Comfortably alive.", "Feeling fine.", "Right in the sweet spot." ],
+    High:     [ "Feeling charged.", "Buzzing with energy.", "Almost there." ],
+    Full:     [ "Absolutely buzzing.", "Peak performance.", "Full of beans.", "Maximum vitality!" ]
+  };
+  let lastQuipKey = '';
+
+  const presets = {
+    basic: [['Red','#FF0000'],['Green','#00FF00'],['Blue','#0000FF'],['Yellow','#FFFF00'],['Cyan','#00FFFF'],['Magenta','#FF00FF'],['Orange','#FF8000'],['Purple','#8000FF'],['White','#FFFFFF'],['Black','#000000']],
+    warm: [['Warm white','#FFD6A1'],['Amber','#FFBF00'],['Gold','#FFC000'],['Orange','#FF7800'],['Coral','#FF6F61'],['Red','#D71920'],['Salmon','#FA8072'],['Peach','#FFCBA4']],
+    cool: [['Ice blue','#BDEBFF'],['Sky blue','#70CFFF'],['Blue','#246BFD'],['Deep blue','#142B8C'],['Cyan','#00D5E8'],['Teal','#008C8C'],['Mint','#75E6C2'],['Violet','#8055C7']],
+    pastel: [['Pastel pink','#FFD1DC'],['Lavender','#DCCBFF'],['Baby blue','#BFE7FF'],['Mint','#C7F5D0'],['Peach','#FFD6BA'],['Lemon','#FFF4B8'],['Lilac','#E6C8F0'],['Pastel teal','#B9E5DF']],
+    white: [['Pure white','#FFFFFF'],['Warm white','#FFF1D6'],['Cool white','#E6F2FF'],['Soft white','#D8D8D8'],['Light grey','#B0B0B0'],['Medium grey','#777777'],['Dark grey','#383838'],['Black','#000000']]
+  };
+
+  const state = {
+    activeEffect: 'setColor',
+    setColor: { r: 248, g: 151, b: 11 },
+    flash: { r: 248, g: 151, b: 11, timeOn: 100, timeOff: 100, flashCount: 2 },
+    fadeIn: { r: 248, g: 151, b: 11, fadeSteps: 25, fadeTime: 500 },
+    fadeOut: { r: 248, g: 151, b: 11, fadeSteps: 25, fadeTime: 500 },
+    myTone: { frequency: 3500, frequencyStep: 0, duration: 25, beepCount: 2, pauseBetween: BEEP_PAUSE_MS_DEFAULT, pauseMode: 'explicit' },
+    myToneRepeat: { frequency: 3500, duration: 30, beepCount: 2, repeatInterval: 1000, pauseBetween: BEEP_PAUSE_MS_DEFAULT, pauseMode: 'explicit' }
+  };
+
+  let port = null, reader = null, writer = null, keepReading = false, sendTimer = null, heartbeatTimer = null, editorReady = false;
+  let lastHeartbeatAck = 0;
+  let pickerHue = 0, pickerSaturation = 1, pickerValue = 1, pickerUpdating = false;
+  let animStartTime = performance.now();
+  let clearCustomArmed = false, clearCustomTimer = null;
+  let repeatToneTimer = null;
+  let hexFieldTyping = false;
+  let codeFieldTyping = false;
+  let sequenceToken = 0;
+  let activeTab = 'designer', monitorReady = false;
+
+  const BTN_ICONS = {
+    play:     '<polygon points="6 4 20 12 6 20 6 4"/>',
+    stop:     '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+    pause:    '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+    copy:     '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    check:    '<polyline points="20 6 9 17 4 12"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    replay:   '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    trash:    '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
+  };
+  const setBtnContent = (btn, icon, label) => {
+    btn.classList.add('btn-ico');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + BTN_ICONS[icon] + '</svg><span>' + label + '</span>';
+  };
+  [['runOnArduinoBtn', 'play'], ['stopOnArduinoBtn', 'stop'], ['copyCode', 'copy'], ['copyHex', 'copy'],
+   ['monPauseBtn', 'pause'], ['monClearBtn', 'trash'], ['monCsvBtn', 'download'],
+   ['replayPreviewBtn', 'replay'], ['saveRecipeBtn', 'bookmark']
+  ].forEach(([id, icon]) => { const b = $(id); setBtnContent(b, icon, b.textContent.trim()); });
+
+  const TOAST_ICONS = {
+    ok:   '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    err:  '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+    warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
+  };
+  const toastType = msg =>
+    /not connected|not available|could not|valid 6-digit|not recognized/i.test(msg) ? 'err'
+    : /already|identical|nothing recorded/i.test(msg) ? 'warn'
+    : /grab and shake/i.test(msg) ? 'info' : 'ok';
+
+  const HEAD_ICONS = {
+    'Select LED or Audio Effect': '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    'Saved Effect Recipes': '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    'Colour picker': '<circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/>',
+    'Live preview': '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    'RGB values': '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+    'Colour palette': '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    'Audio monitor': '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    'Events': '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'
+  };
+  document.querySelectorAll('main h2').forEach(h => {
+    const icon = HEAD_ICONS[h.textContent.trim()];
+    if (!icon) return;
+    h.classList.add('h-ico');
+    h.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>');
+  });
+
+  const toast = (msg, type = toastType(msg)) => {
+    const el = $('toast');
+    el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + TOAST_ICONS[type] + '</svg><span></span>';
+    el.lastChild.textContent = msg;
+    ['ok', 'err', 'warn', 'info'].forEach(c => el.classList.remove(c));
+    el.classList.add(type, 'show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3000);
+  };
+
+  const hexOf = ([r, g, b]) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const hexToRgb = hex => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : null;
+  };
+
+  const isAudioEffect = (eff = state.activeEffect) => eff === 'myTone' || eff === 'myToneRepeat';
+
+  function burstMs(duration, beepCount, pauseBetween) {
+    const n = Math.max(1, beepCount);
+    const pause = (pauseBetween !== undefined) ? pauseBetween : BEEP_PAUSE_MS_DEFAULT;
+    return n * duration + (n - 1) * pause;
+  }
+
+  function getActiveRgb() {
+    const eff = state.activeEffect;
+    if (eff === 'setColor' || eff === 'flash' || eff === 'fadeIn' || eff === 'fadeOut') {
+      return [state[eff].r, state[eff].g, state[eff].b];
+    }
+    return [state.setColor.r, state.setColor.g, state.setColor.b];
+  }
+
+  function setActiveRgb(values, sendSerial = true) {
+    values = values.map(v => Math.max(0, Math.min(255, Math.round(Number(v) || 0))));
+    const eff = state.activeEffect;
+
+    if (!isAudioEffect(eff)) {
+      [state[eff].r, state[eff].g, state[eff].b] = values;
+    } else {
+      [state.setColor.r, state.setColor.g, state.setColor.b] = values;
+    }
+
+    syncRgbInputs(values);
+    updateCodeAndWire();
+    animStartTime = performance.now();
+
+    if (sendSerial && !isAudioEffect(eff)) {
+      if (eff === 'setColor') {
+        queueEffectSend();
+      } else if ($('autoTriggerLed').checked && writer && editorReady) {
+        cancelSequence();
+        runCurrentEffect();
+      }
+    }
+
+    if (!pickerUpdating) {
+      pickerUpdating = true;
+      updatePickerFromRgb(values);
+      pickerUpdating = false;
+    }
+  }
+
+  function syncRgbInputs(values) {
+    channels.forEach((c, i) => {
+      $(c).value = values[i];
+      $(c + 'n').value = values[i];
+    });
+    if (!hexFieldTyping) {
+      $('hex').value = hexOf(values);
+    }
+  }
+
+  function generateArduinoStatement() {
+    const eff = state.activeEffect;
+    if (eff === 'setColor') {
+      const { r, g, b } = state.setColor;
+      return `led.setColor(${r}, ${g}, ${b});`;
+    }
+    if (eff === 'flash') {
+      const { r, g, b, timeOn, timeOff, flashCount } = state.flash;
+      return `led.flash(${r}, ${g}, ${b}, ${timeOn}, ${timeOff}, ${flashCount});`;
+    }
+    if (eff === 'fadeIn') {
+      const { r, g, b, fadeSteps, fadeTime } = state.fadeIn;
+      return `led.fadeIn(${r}, ${g}, ${b}, ${fadeSteps}, ${fadeTime});`;
+    }
+    if (eff === 'fadeOut') {
+      const { r, g, b, fadeSteps, fadeTime } = state.fadeOut;
+      return `led.fadeOut(${r}, ${g}, ${b}, ${fadeSteps}, ${fadeTime});`;
+    }
+    if (eff === 'myTone') {
+      const { frequency, frequencyStep, duration, beepCount, pauseBetween, pauseMode } = state.myTone;
+      const step = Math.round(Number(frequencyStep) || 0);
+      const omitPause = pauseMode === 'default';
+      if (step === 0) {
+        if (omitPause) return `MY_TONE(${frequency}, ${duration}, ${beepCount});`;
+        return `MY_TONE(${frequency}, ${duration}, ${beepCount}, ${pauseBetween});`;
+      }
+      const signedStep = step > 0 ? `+${step}` : `${step}`;
+      if (omitPause) return `MY_TONE(${frequency}, ${signedStep}, ${duration}, ${beepCount});`;
+      return `MY_TONE(${frequency}, ${signedStep}, ${duration}, ${beepCount}, ${pauseBetween});`;
+    }
+    if (eff === 'myToneRepeat') {
+      const { frequency, duration, beepCount, repeatInterval, pauseBetween, pauseMode } = state.myToneRepeat;
+      if (pauseMode === 'default') return `MY_TONE_REPEAT(${frequency}, ${duration}, ${beepCount}, ${repeatInterval});`;
+      return `MY_TONE_REPEAT(${frequency}, ${duration}, ${beepCount}, ${repeatInterval}, ${pauseBetween});`;
+    }
+    return '';
+  }
+
+  function describeWire(eff = state.activeEffect) {
+    if (eff === 'setColor') {
+      const { r, g, b } = state.setColor;
+      return `RGB_SET,${r},${g},${b}`;
+    }
+    if (eff === 'flash') {
+      const { timeOn, flashCount } = state.flash;
+      const n = flashCount === 0 ? '∞' : flashCount;
+      return `alternating RGB_SET + RGB_SET,0,0,0 × ${n} (on ${timeOn} ms)`;
+    }
+    if (eff === 'fadeIn') {
+      const { fadeSteps, fadeTime } = state.fadeIn;
+      return `${fadeSteps} × RGB_SET over ${fadeTime} ms`;
+    }
+    if (eff === 'fadeOut') {
+      const { fadeSteps, fadeTime } = state.fadeOut;
+      return `${fadeSteps} × RGB_SET over ${fadeTime} ms`;
+    }
+    if (eff === 'myTone') {
+      const { beepCount, pauseBetween, pauseMode } = state.myTone;
+      const pauseTxt = pauseMode === 'default' ? `${BEEP_PAUSE_MS_DEFAULT} ms (default)` : `${pauseBetween} ms`;
+      return `${beepCount} × TONE_PLAY (pause ${pauseTxt})`;
+    }
+    if (eff === 'myToneRepeat') {
+      const { pauseBetween, pauseMode } = state.myToneRepeat;
+      const pauseTxt = pauseMode === 'default' ? `${BEEP_PAUSE_MS_DEFAULT} ms (default)` : `${pauseBetween} ms`;
+      return `1 × TONE_PLAY, then every ${state.myToneRepeat.repeatInterval} ms (pause ${pauseTxt})`;
+    }
+    return '';
+  }
+
+  function estimateMemoryFootprint() {
+    const eff = state.activeEffect;
+    let flashBytes = 14;
+    let sramBytes = 0;
+    let note = '';
+
+    if (eff === 'setColor') {
+      flashBytes = 12;
+      note = '3 × uint8_t args + rcall';
+    } else if (eff === 'flash') {
+      flashBytes = 22;
+      note = '3 × uint8_t + 2 × uint16_t + uint8_t + rcall';
+    } else if (eff === 'fadeIn' || eff === 'fadeOut') {
+      flashBytes = 18;
+      note = '4 × uint8_t + uint16_t + rcall';
+    } else if (eff === 'myTone') {
+      const step = Math.round(Number(state.myTone.frequencyStep) || 0);
+      const omitPause = state.myTone.pauseMode === 'default';
+      if (step === 0) flashBytes = omitPause ? 16 : 18;
+      else           flashBytes = omitPause ? 20 : 22;
+      note = `${omitPause ? 'default-pause' : 'explicit-pause'} ${step === 0 ? '4-arg' : '5-arg'} MY_TONE call`;
+    } else if (eff === 'myToneRepeat') {
+      flashBytes = state.myToneRepeat.pauseMode === 'default' ? 20 : 22;
+      note = `${state.myToneRepeat.pauseMode === 'default' ? 'default-pause' : 'explicit-pause'} MY_TONE_REPEAT call`;
+    }
+
+    $('memFlash').textContent = `~${flashBytes} B Flash`;
+    $('memSram').textContent = `${sramBytes} B SRAM`;
+    $('memFootprint').title = `Estimated ATmega328P call-site cost: ${note} (0 B heap/stack allocation)`;
+  }
+
+  function updateCodeAndWire() {
+    if (!codeFieldTyping) $('arduinoCode').value = generateArduinoStatement();
+    $('serialWirePreview').textContent = 'TX: ' + describeWire();
+    estimateMemoryFootprint();
+    if (isAudioEffect()) renderToneDiagram();
+  }
+
+  function renderToneDiagram() {
+    const eff = state.activeEffect;
+    const barsEl = $('toneBars');
+    const summaryEl = $('toneSummaryGrid');
+
+    if (eff === 'myTone') {
+      const { frequency, frequencyStep, duration, beepCount, pauseBetween, pauseMode } = state.myTone;
+      const shown = Math.max(1, Math.min(16, beepCount));
+      const freqs = [];
+      for (let i = 0; i < shown; i++) {
+        freqs.push(Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, frequency + i * frequencyStep)));
+      }
+      const minF = Math.min(...freqs, 1000);
+      const maxF = Math.max(...freqs, 5000);
+      const span = Math.max(400, maxF - minF);
+
+      let html = freqs.map((f, idx) => {
+        const pct = Math.round(25 + ((f - minF) / span) * 70);
+        return `<div class="tone-step-col" title="Beep ${idx + 1}: ${f} Hz for ${duration} ms">
+          <div class="tone-bar" style="height:${pct}%"></div>
+          <span class="tone-bar-label">${f}Hz</span>
+        </div>`;
+      }).join('');
+
+      if (beepCount > shown) {
+        html += `<div class="tone-step-col" style="min-width:52px" title="${beepCount - shown} more beeps not shown">
+          <span class="tone-bar-label" style="color:var(--accent);font-weight:600">+${beepCount - shown}</span>
+        </div>`;
+      }
+      barsEl.innerHTML = html;
+
+      const endFrequency = Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, frequency + (beepCount - 1) * frequencyStep));
+
+      const stepTxt = frequencyStep === 0 ? 'None (0 Hz)' : `${frequencyStep > 0 ? '+' : ''}${frequencyStep} Hz / beep`;
+      const total = burstMs(duration, beepCount, pauseBetween);
+      const pauseTxt = pauseMode === 'default' ? `${BEEP_PAUSE_MS_DEFAULT} ms (firmware default)` : `${pauseBetween} ms`;
+      summaryEl.innerHTML = `
+        <div class="tone-stat"><span>Base Freq</span><strong>${frequency} Hz</strong></div>
+        <div class="tone-stat"><span>Freq Step</span><strong>${stepTxt}</strong></div>
+        <div class="tone-stat"><span>End Freq</span><strong>${endFrequency} Hz</strong></div>
+        <div class="tone-stat"><span>Duration / beep</span><strong>${duration} ms</strong></div>
+        <div class="tone-stat"><span>Beep Count</span><strong>${beepCount}x</strong></div>
+        <div class="tone-stat"><span>Pause / beep</span><strong>${pauseTxt}</strong></div>
+        <div class="tone-stat emphasis" style="grid-column:1/-1"><span>Total Time</span><strong>${total} ms</strong></div>
+      `;
+    } else if (eff === 'myToneRepeat') {
+      const { frequency, duration, beepCount, repeatInterval, pauseBetween, pauseMode } = state.myToneRepeat;
+      const shown = Math.max(1, Math.min(12, beepCount));
+      let html = '';
+      for (let i = 0; i < shown; i++) {
+        html += `<div class="tone-step-col" title="Beep ${i + 1}: ${frequency} Hz for ${duration} ms">
+          <div class="tone-bar" style="height:78%"></div>
+          <span class="tone-bar-label">${duration}ms</span>
+        </div>`;
+      }
+      if (beepCount > shown) {
+        html += `<div class="tone-step-col" style="min-width:52px" title="${beepCount - shown} more beeps not shown">
+          <span class="tone-bar-label" style="color:var(--accent);font-weight:600">+${beepCount - shown}</span>
+        </div>`;
+      }
+      html += `<div class="tone-step-col" style="flex:1.8" title="Pause ${repeatInterval} ms before repeating">
+        <div class="tone-bar" style="height:8%;background:#354252"></div>
+        <span class="tone-bar-label">wait ${repeatInterval}ms</span>
+      </div>`;
+      barsEl.innerHTML = html;
+
+      const total = burstMs(duration, beepCount, pauseBetween);
+      const pauseTxt = pauseMode === 'default' ? `${BEEP_PAUSE_MS_DEFAULT} ms (firmware default)` : `${pauseBetween} ms`;
+      summaryEl.innerHTML = `
+        <div class="tone-stat"><span>Frequency</span><strong>${frequency} Hz</strong></div>
+        <div class="tone-stat"><span>Duration / beep</span><strong>${duration} ms</strong></div>
+        <div class="tone-stat"><span>Beep Count</span><strong>${beepCount}x</strong></div>
+        <div class="tone-stat"><span>Pause / beep</span><strong>${pauseTxt}</strong></div>
+        <div class="tone-stat"><span>Repeat Interval</span><strong>${repeatInterval} ms</strong></div>
+        <div class="tone-stat emphasis" style="grid-column:1/-1"><span>Burst Length</span><strong>${total} ms</strong></div>
+      `;
+    }
+  }
+
+  function stopRepeatTimer() {
+    if (repeatToneTimer) {
+      clearInterval(repeatToneTimer);
+      repeatToneTimer = null;
+    }
+  }
+
+  function sleep(ms, token) {
+    return new Promise(resolve => {
+      setTimeout(() => resolve(token === sequenceToken), ms);
+    });
+  }
+
+  function cancelSequence() {
+    sequenceToken++;
+    stopRepeatTimer();
+  }
+
+  async function playFlash() {
+    const token = ++sequenceToken;
+    const { r, g, b, timeOn, timeOff, flashCount } = state.flash;
+    const onCmd  = `RGB_SET,${r},${g},${b}`;
+    const offCmd = `RGB_SET,0,0,0`;
+    const total = flashCount === 0 ? Infinity : flashCount;
+    let idx = 0;
+    while (token === sequenceToken && idx < total) {
+      if (!writer || !editorReady) break;
+      await sendLine(onCmd, true);
+      if (!(await sleep(timeOn, token)) || token !== sequenceToken) return;
+      await sendLine(offCmd, true);
+      if (timeOff > 0) {
+        if (!(await sleep(timeOff, token)) || token !== sequenceToken) return;
+      }
+      idx++;
+    }
+    if (token === sequenceToken) {
+      await sendLine(onCmd, true);
+    }
+  }
+
+  async function playFade(dir) {
+    const token = ++sequenceToken;
+    const d = state[dir === 'in' ? 'fadeIn' : 'fadeOut'];
+    const { r, g, b, fadeSteps, fadeTime } = d;
+    const steps = Math.max(1, fadeSteps);
+    const stepMs = Math.max(1, Math.round(fadeTime / steps));
+    for (let i = 1; i <= steps; i++) {
+      if (token !== sequenceToken) return;
+      if (!writer || !editorReady) return;
+      const f = dir === 'in' ? i / steps : (steps - i) / steps;
+      const rr = Math.round(r * f);
+      const gg = Math.round(g * f);
+      const bb = Math.round(b * f);
+      await sendLine(`RGB_SET,${rr},${gg},${bb}`, true);
+      if (!(await sleep(stepMs, token))) return;
+    }
+  }
+
+  async function playToneSequence(freq, step, duration, count, pauseBetween) {
+    const token = ++sequenceToken;
+    const n = Math.max(1, count);
+    const dur = Math.max(1, Math.min(255, duration));
+    const pause = Math.max(0, pauseBetween);
+    for (let i = 0; i < n; i++) {
+      if (token !== sequenceToken) return;
+      if (!writer || !editorReady) return;
+      const f = Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, freq + i * step));
+      await sendLine(`TONE_PLAY,${f},${dur}`, true);
+      if (!(await sleep(dur + 5, token))) return;
+      if (i < n - 1) {
+        if (!(await sleep(pause, token))) return;
+      }
+    }
+  }
+
+  async function startRepeatTimer() {
+    cancelSequence();
+    const token = sequenceToken;
+    if (state.activeEffect !== 'myToneRepeat') return;
+    if (!writer || !editorReady) return;
+
+    const { frequency, duration, beepCount, repeatInterval, pauseBetween } = state.myToneRepeat;
+    const burst = burstMs(duration, beepCount, pauseBetween);
+    const minInterval = Math.max(100, Math.ceil(burst * 1.1));
+    if (repeatInterval < minInterval) {
+      state.myToneRepeat.repeatInterval = minInterval;
+      const el = $('p_repInt');
+      if (el) el.value = minInterval;
+    }
+    const interval = state.myToneRepeat.repeatInterval;
+
+    const fire = async () => {
+      if (token !== sequenceToken) return;
+      if (!writer || !editorReady) return;
+      for (let i = 0; i < beepCount; i++) {
+        if (token !== sequenceToken) return;
+        const f = Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, frequency));
+        await sendLine(`TONE_PLAY,${f},${duration}`, true);
+        if (!(await sleep(duration + 5, token))) return;
+        if (i < beepCount - 1) {
+          if (!(await sleep(pauseBetween, token))) return;
+        }
+      }
+    };
+
+    await fire();
+    repeatToneTimer = setInterval(() => {
+      if (token !== sequenceToken) { stopRepeatTimer(); return; }
+      if (!writer || !editorReady) { stopRepeatTimer(); return; }
+      fire();
+    }, interval);
+  }
+
+  function renderEffectControls() {
+    const eff = state.activeEffect;
+    const container = $('effectParamsContainer');
+    const audio = isAudioEffect(eff);
+
+    $('rgbChannelSection').style.display = audio ? 'none' : 'block';
+    $('palettePanel').style.display = audio ? 'none' : 'block';
+    $('toneDiagram').style.display = audio ? 'flex' : 'none';
+    $('replayPreviewBtn').style.display = (eff === 'setColor' || audio) ? 'none' : 'inline-flex';
+
+    const pickerRow = $('pickerRow');
+    pickerRow.classList.toggle('audio-mode', audio);
+
+    const autoWrap = $('autoTriggerWrap');
+    autoWrap.style.display = (eff === 'setColor' || audio) ? 'none' : 'flex';
+
+    if (audio) {
+      $('previewNote').textContent = 'Audio plays on the piezo buzzer via a sequence of single-beep TONE_PLAY commands.';
+    } else {
+      $('previewNote').textContent = 'Animation is driven from the browser as a timed sequence of RGB_SET commands.';
+    }
+
+    if (eff === 'setColor') {
+      container.innerHTML = '';
+    } else if (eff === 'flash') {
+      const d = state.flash;
+      container.innerHTML = `
+        <h3>Flash Parameters</h3>
+        <div class="param-grid">
+          <div class="param-field">
+            <label for="p_timeOn">Time On <span class="unit">ms</span></label>
+            <input id="p_timeOn" type="number" min="1" max="60000" value="${d.timeOn}">
+          </div>
+          <div class="param-field">
+            <label for="p_timeOff">Time Off <span class="unit">ms</span></label>
+            <input id="p_timeOff" type="number" min="0" max="60000" value="${d.timeOff}">
+          </div>
+          <div class="param-field">
+            <label for="p_flashCount">Flash Count <span class="unit">0 = continuous</span></label>
+            <input id="p_flashCount" type="number" min="0" max="100" value="${d.flashCount}">
+          </div>
+        </div>`;
+      bindNumberParam('p_timeOn', v => { d.timeOn = Math.max(1, Math.round(v)); });
+      bindNumberParam('p_timeOff', v => { d.timeOff = Math.max(0, Math.round(v)); });
+      bindNumberParam('p_flashCount', v => { d.flashCount = Math.max(0, Math.round(v)); });
+    } else if (eff === 'fadeIn' || eff === 'fadeOut') {
+      const d = state[eff];
+      container.innerHTML = `
+        <h3>${eff === 'fadeIn' ? 'Fade In' : 'Fade Out'} Parameters</h3>
+        <div class="param-grid">
+          <div class="param-field">
+            <label for="p_fadeSteps">Fade Steps <span class="unit">steps</span></label>
+            <input id="p_fadeSteps" type="number" min="1" max="255" value="${d.fadeSteps}">
+          </div>
+          <div class="param-field">
+            <label for="p_fadeTime">Fade Time <span class="unit">ms</span></label>
+            <input id="p_fadeTime" type="number" min="1" max="60000" value="${d.fadeTime}">
+          </div>
+        </div>`;
+      bindNumberParam('p_fadeSteps', v => { d.fadeSteps = Math.max(1, Math.round(v)); });
+      bindNumberParam('p_fadeTime', v => { d.fadeTime = Math.max(1, Math.round(v)); });
+    } else if (eff === 'myTone') {
+      const d = state.myTone;
+      container.innerHTML = `
+        <h3>Piezo Tone Parameters</h3>
+        <div class="param-grid">
+          <div class="param-field">
+            <label for="p_toneFreq">Frequency <span class="unit">Hz</span></label>
+            <input id="p_toneFreq" type="number" min="${FREQ_MIN_HZ}" max="${FREQ_MAX_HZ}" value="${d.frequency}">
+          </div>
+          <div class="param-field">
+            <label for="p_toneStep">Freq Step <span class="unit">Hz</span></label>
+            <input id="p_toneStep" type="number" min="-5000" max="5000" value="${d.frequencyStep}">
+            <div class="step-pills" id="toneStepPills">
+              <button type="button" data-delta="-25">−25</button>
+              <button type="button" data-reset="1">0</button>
+              <button type="button" data-delta="25">+25</button>
+            </div>
+          </div>
+          <div class="param-field">
+            <label for="p_toneDur">Duration <span class="unit">ms (max ${DURATION_MAX_MS})</span></label>
+            <input id="p_toneDur" type="number" min="1" max="${DURATION_MAX_MS}" value="${d.duration}">
+          </div>
+          <div class="param-field">
+            <label for="p_toneCount">Beep Count <span class="unit">1–${BEEPCOUNT_MAX}</span></label>
+            <input id="p_toneCount" type="number" min="1" max="${BEEPCOUNT_MAX}" value="${d.beepCount}">
+          </div>
+          <div class="param-field">
+            <label for="p_tonePause">Pause Between Beeps <span class="unit">ms</span></label>
+            <input id="p_tonePause" type="number" min="${BEEP_PAUSE_MS_MIN}" max="${BEEP_PAUSE_MS_MAX}" value="${d.pauseBetween}">
+          </div>
+          <div class="param-field">
+            <label for="p_tonePauseMode">Pause Overload <span class="unit">code style</span></label>
+            <select id="p_tonePauseMode">
+              <option value="explicit"${d.pauseMode === 'explicit' ? ' selected' : ''}>Explicit — pass pauseBetweenBeeps</option>
+              <option value="default"${d.pauseMode === 'default' ? ' selected' : ''}>Default — use firmware's 50 ms</option>
+            </select>
+          </div>
+        </div>`;
+      bindNumberParam('p_toneFreq', v => { d.frequency = Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, Math.round(v))); });
+      bindNumberParam('p_toneStep', v => { d.frequencyStep = Math.round(v); });
+      bindNumberParam('p_toneDur', v => { d.duration = Math.max(1, Math.min(DURATION_MAX_MS, Math.round(v))); });
+      bindNumberParam('p_toneCount', v => { d.beepCount = Math.max(1, Math.min(BEEPCOUNT_MAX, Math.round(v))); });
+      bindNumberParam('p_tonePause', v => { d.pauseBetween = Math.max(BEEP_PAUSE_MS_MIN, Math.min(BEEP_PAUSE_MS_MAX, Math.round(v))); });
+
+      const pmSel = $('p_tonePauseMode');
+      pmSel.addEventListener('change', () => {
+        d.pauseMode = pmSel.value === 'default' ? 'default' : 'explicit';
+        updateCodeAndWire();
+        animStartTime = performance.now();
+        if ($('autoTriggerLed').checked && writer && editorReady) {
+          cancelSequence();
+          runCurrentEffect();
+        }
+      });
+
+      container.querySelectorAll('#toneStepPills button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.reset === '1') d.frequencyStep = 0;
+          else d.frequencyStep = Math.round(d.frequencyStep + Number(btn.dataset.delta));
+          $('p_toneStep').value = d.frequencyStep;
+          updateCodeAndWire();
+          animStartTime = performance.now();
+        });
+      });
+    } else if (eff === 'myToneRepeat') {
+      const d = state.myToneRepeat;
+      const minInt = Math.max(100, Math.ceil(burstMs(d.duration, d.beepCount, d.pauseBetween) * 1.1));
+      container.innerHTML = `
+        <h3>Repeat Tone Parameters</h3>
+        <div class="param-grid">
+          <div class="param-field">
+            <label for="p_repFreq">Frequency <span class="unit">Hz</span></label>
+            <input id="p_repFreq" type="number" min="${FREQ_MIN_HZ}" max="${FREQ_MAX_HZ}" value="${d.frequency}">
+          </div>
+          <div class="param-field">
+            <label for="p_repDur">Duration <span class="unit">ms (max ${DURATION_MAX_MS})</span></label>
+            <input id="p_repDur" type="number" min="1" max="${DURATION_MAX_MS}" value="${d.duration}">
+          </div>
+          <div class="param-field">
+            <label for="p_repCount">Beep Count <span class="unit">1–${BEEPCOUNT_MAX}</span></label>
+            <input id="p_repCount" type="number" min="1" max="${BEEPCOUNT_MAX}" value="${d.beepCount}">
+          </div>
+          <div class="param-field">
+            <label for="p_repPause">Pause Between Beeps <span class="unit">ms</span></label>
+            <input id="p_repPause" type="number" min="${BEEP_PAUSE_MS_MIN}" max="${BEEP_PAUSE_MS_MAX}" value="${d.pauseBetween}">
+          </div>
+          <div class="param-field">
+            <label for="p_repInt">Repeat Interval <span class="unit">ms (min ${minInt})</span></label>
+            <input id="p_repInt" type="number" min="${minInt}" max="60000" value="${Math.max(minInt, d.repeatInterval)}">
+          </div>
+          <div class="param-field">
+            <label for="p_repPauseMode">Pause Overload <span class="unit">code style</span></label>
+            <select id="p_repPauseMode">
+              <option value="explicit"${d.pauseMode === 'explicit' ? ' selected' : ''}>Explicit — pass pauseBetweenBeeps</option>
+              <option value="default"${d.pauseMode === 'default' ? ' selected' : ''}>Default — use firmware's 50 ms</option>
+            </select>
+          </div>
+        </div>
+        <div class="hw-note">
+          <strong>Browser-driven:</strong> the browser sends one <code>TONE_PLAY</code> per beep,
+          pauses <em>pauseBetween</em> ms between beeps, then waits <em>repeatInterval</em> ms before the next burst.
+          Interval is clamped to the burst length. Keep this tab visible for accurate timing.
+        </div>`;
+      bindNumberParam('p_repFreq', v => { d.frequency = Math.max(FREQ_MIN_HZ, Math.min(FREQ_MAX_HZ, Math.round(v))); });
+      bindNumberParam('p_repDur', v => { d.duration = Math.max(1, Math.min(DURATION_MAX_MS, Math.round(v))); updateRepeatMin(); });
+      bindNumberParam('p_repCount', v => { d.beepCount = Math.max(1, Math.min(BEEPCOUNT_MAX, Math.round(v))); updateRepeatMin(); });
+      bindNumberParam('p_repPause', v => { d.pauseBetween = Math.max(BEEP_PAUSE_MS_MIN, Math.min(BEEP_PAUSE_MS_MAX, Math.round(v))); updateRepeatMin(); });
+      bindNumberParam('p_repInt', v => {
+        const min = Math.max(100, Math.ceil(burstMs(d.duration, d.beepCount, d.pauseBetween) * 1.1));
+        d.repeatInterval = Math.max(min, Math.round(v));
+        if ($('p_repInt')) $('p_repInt').value = d.repeatInterval;
+      });
+
+      const pmSel = $('p_repPauseMode');
+      pmSel.addEventListener('change', () => {
+        d.pauseMode = pmSel.value === 'default' ? 'default' : 'explicit';
+        updateCodeAndWire();
+        animStartTime = performance.now();
+        if ($('autoTriggerLed').checked && writer && editorReady) {
+          cancelSequence();
+          runCurrentEffect();
+        }
+      });
+
+      function updateRepeatMin() {
+        const min = Math.max(100, Math.ceil(burstMs(d.duration, d.beepCount, d.pauseBetween) * 1.1));
+        const el = $('p_repInt');
+        if (el) {
+          el.min = min;
+          if (Number(el.value) < min) { el.value = min; d.repeatInterval = min; }
+        }
+      }
+    }
+
+    const activeRgb = getActiveRgb();
+    syncRgbInputs(activeRgb);
+    pickerUpdating = true;
+    updatePickerFromRgb(activeRgb);
+    pickerUpdating = false;
+    updateCodeAndWire();
+    animStartTime = performance.now();
+  }
+
+  function bindNumberParam(id, setter) {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const val = Number(el.value);
+      if (Number.isFinite(val)) {
+        setter(val);
+        updateCodeAndWire();
+        animStartTime = performance.now();
+        if ($('autoTriggerLed').checked && writer && editorReady && !isAudioEffect()) {
+          cancelSequence();
+          runCurrentEffect();
+        }
+      }
+    });
+  }
+
+  function animatePreview(now) {
+    const eff = state.activeEffect;
+    const elapsed = Math.max(0, now - animStartTime);
+    const previewEl = $('preview');
+    const modeBadge = $('previewModeBadge');
+    const phaseBadge = $('previewPhaseBadge');
+    const hexEl = $('previewHex');
+    const rgbEl = $('previewRgb');
+
+    if (isAudioEffect(eff)) {
+      previewEl.style.background = '#0d141d';
+      if (eff === 'myTone') {
+        const { frequency, frequencyStep, duration, beepCount, pauseBetween } = state.myTone;
+        modeBadge.textContent = 'MY_TONE';
+        phaseBadge.className = 'preview-pill';
+        phaseBadge.textContent = `One-shot (${beepCount}x)`;
+        hexEl.textContent = frequencyStep !== 0
+          ? `${frequency} Hz (${frequencyStep > 0 ? '+' : ''}${frequencyStep} Hz)`
+          : `${frequency} Hz`;
+        rgbEl.textContent = `${duration} ms × ${beepCount} · ${burstMs(duration, beepCount, pauseBetween)} ms total`;
+      } else {
+        const { frequency, duration, beepCount, repeatInterval, pauseBetween } = state.myToneRepeat;
+        modeBadge.textContent = 'MY_TONE_REPEAT';
+        phaseBadge.className = 'preview-pill running';
+        phaseBadge.textContent = `Every ${repeatInterval} ms`;
+        hexEl.textContent = `${frequency} Hz`;
+        rgbEl.textContent = `${duration} ms × ${beepCount} · burst ${burstMs(duration, beepCount, pauseBetween)} ms`;
+      }
+      requestAnimationFrame(animatePreview);
+      return;
+    }
+
+    let r = 0, g = 0, b = 0, phaseText = 'Steady', badgeClass = 'preview-pill';
+
+    if (eff === 'setColor') {
+      ({ r, g, b } = state.setColor);
+      modeBadge.textContent = 'Static Color';
+      phaseText = 'Continuous';
+    } else if (eff === 'flash') {
+      const { r: tr, g: tg, b: tb, timeOn, timeOff, flashCount } = state.flash;
+      modeBadge.textContent = 'Flash';
+      const onDur = Math.max(1, timeOn);
+      const offDur = Math.max(0, timeOff);
+      const cycleDur = Math.max(1, onDur + offDur);
+
+      if (flashCount === 0) {
+        const effOff = offDur > 0 ? offDur : 120;
+        const loopDur = onDur + effOff;
+        const isOn = (elapsed % loopDur) < onDur;
+        r = isOn ? tr : 0; g = isOn ? tg : 0; b = isOn ? tb : 0;
+        phaseText = isOn ? 'Continuous ON' : 'Continuous OFF';
+        badgeClass = 'preview-pill running';
+      } else {
+        const totalDur = cycleDur * flashCount;
+        if (elapsed < totalDur) {
+          const cycleIdx = Math.floor(elapsed / cycleDur) + 1;
+          const inCycle = elapsed % cycleDur;
+          const isOn = inCycle < onDur;
+          r = isOn ? tr : 0; g = isOn ? tg : 0; b = isOn ? tb : 0;
+          phaseText = `Running ${cycleIdx}/${flashCount}`;
+          badgeClass = 'preview-pill running';
+        } else {
+          r = tr; g = tg; b = tb;
+          phaseText = `Done (${flashCount}/${flashCount})`;
+          badgeClass = 'preview-pill done';
+        }
+      }
+    } else if (eff === 'fadeIn') {
+      const { r: tr, g: tg, b: tb, fadeSteps, fadeTime } = state.fadeIn;
+      modeBadge.textContent = 'Fade In';
+      const dur = Math.max(1, fadeTime);
+      const steps = Math.max(1, fadeSteps);
+
+      if (elapsed < dur) {
+        const stepIdx = Math.min(steps, Math.floor((elapsed / dur) * steps) + 1);
+        const factor = stepIdx / steps;
+        r = Math.round(tr * factor); g = Math.round(tg * factor); b = Math.round(tb * factor);
+        phaseText = `Running step ${stepIdx}/${steps}`;
+        badgeClass = 'preview-pill running';
+      } else {
+        r = tr; g = tg; b = tb;
+        phaseText = `Done (${steps}/${steps} steps)`;
+        badgeClass = 'preview-pill done';
+      }
+    } else if (eff === 'fadeOut') {
+      const { r: tr, g: tg, b: tb, fadeSteps, fadeTime } = state.fadeOut;
+      modeBadge.textContent = 'Fade Out';
+      const dur = Math.max(1, fadeTime);
+      const steps = Math.max(1, fadeSteps);
+
+      if (elapsed < dur) {
+        const stepIdx = Math.min(steps - 1, Math.floor((elapsed / dur) * steps));
+        const factor = Math.max(0, (steps - stepIdx) / steps);
+        r = Math.round(tr * factor); g = Math.round(tg * factor); b = Math.round(tb * factor);
+        phaseText = `Running step ${stepIdx + 1}/${steps}`;
+        badgeClass = 'preview-pill running';
+      } else {
+        r = 0; g = 0; b = 0;
+        phaseText = `Done (Off)`;
+        badgeClass = 'preview-pill done';
+      }
+    }
+
+    const hex = hexOf([r, g, b]);
+    previewEl.style.background = hex;
+    phaseBadge.className = badgeClass;
+    phaseBadge.textContent = phaseText;
+    hexEl.textContent = hex;
+    rgbEl.textContent = `R ${r} · G ${g} · B ${b}`;
+
+    requestAnimationFrame(animatePreview);
+  }
+
+  $('effectGrid').addEventListener('click', e => {
+    const btn = e.target.closest('.effect-btn');
+    if (!btn) return;
+    const nextEffect = btn.dataset.effect;
+
+    const wasAudio = isAudioEffect(state.activeEffect);
+    const willBeAudio = (nextEffect === 'myTone' || nextEffect === 'myToneRepeat');
+
+    cancelSequence();
+    state.activeEffect = nextEffect;
+    document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b === btn));
+
+    renderEffectControls();
+
+    if (willBeAudio && !wasAudio && writer && editorReady) {
+      sendLine('RGB_SET,0,0,0', true);
+    }
+  });
+
+  // ----- 1. Saved Effect Recipes / Quick-Slots -----
+  (() => {
+    const recipeKey = 'tvControllerEffectRecipesV1';
+    const defaultRecipes = [
+      { id: 'def-boot', name: 'Bootup Pulse', effect: 'fadeIn', params: { r: 60, g: 190, b: 255, fadeSteps: 25, fadeTime: 350 }, builtin: true },
+      { id: 'def-mute', name: 'Mute Indicator', effect: 'flash', params: { r: 255, g: 140, b: 0, timeOn: 60, timeOff: 60, flashCount: 2 }, builtin: true },
+      { id: 'def-lowbat', name: 'Low Battery Warn', effect: 'myToneRepeat', params: { frequency: 2800, duration: 30, beepCount: 2, repeatInterval: 1500, pauseBetween: 50, pauseMode: 'explicit' }, builtin: true },
+      { id: 'def-ack', name: 'IR Key Confirm', effect: 'myTone', params: { frequency: 3800, frequencyStep: 400, duration: 20, beepCount: 2, pauseBetween: 35, pauseMode: 'explicit' }, builtin: true }
+    ];
+
+    const loadRecipes = () => {
+      try {
+        const raw = localStorage.getItem(recipeKey);
+        if (!raw) return [...defaultRecipes];
+        return JSON.parse(raw);
+      } catch (e) {
+        return [...defaultRecipes];
+      }
+    };
+
+    const saveRecipes = (list) => {
+      localStorage.setItem(recipeKey, JSON.stringify(list));
+    };
+
+    const describeRecipe = (rec) => {
+      const p = rec.params;
+      if (rec.effect === 'setColor') return `setColor(${p.r}, ${p.g}, ${p.b})`;
+      if (rec.effect === 'flash') return `flash · ${p.timeOn}/${p.timeOff}ms ×${p.flashCount}`;
+      if (rec.effect === 'fadeIn') return `fadeIn · ${p.fadeSteps} steps, ${p.fadeTime}ms`;
+      if (rec.effect === 'fadeOut') return `fadeOut · ${p.fadeSteps} steps, ${p.fadeTime}ms`;
+      if (rec.effect === 'myTone') return `MY_TONE · ${p.frequency}Hz ×${p.beepCount}${p.pauseMode === 'default' ? ' (default pause)' : ''}`;
+      if (rec.effect === 'myToneRepeat') return `REPEAT · ${p.frequency}Hz / ${p.repeatInterval}ms${p.pauseMode === 'default' ? ' (default pause)' : ''}`;
+      return rec.effect;
+    };
+
+    const applyRecipe = (rec) => {
+      cancelSequence();
+      state.activeEffect = rec.effect;
+      Object.assign(state[rec.effect], rec.params);
+      document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b.dataset.effect === rec.effect));
+      renderEffectControls();
+      toast(`Loaded recipe: ${rec.name}`);
+      if ($('autoTriggerLed').checked && writer && editorReady && !isAudioEffect(rec.effect)) {
+        runCurrentEffect();
+      }
+    };
+
+    const renderRecipes = () => {
+      const grid = $('recipeGrid');
+      const list = loadRecipes();
+      grid.innerHTML = '';
+
+      list.forEach((rec, idx) => {
+        const card = document.createElement('div');
+        card.className = 'recipe-card';
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.title = `Load "${rec.name}" (${describeRecipe(rec)})`;
+
+        const audio = isAudioEffect(rec.effect);
+        const dot = document.createElement('span');
+        dot.className = audio ? 'recipe-dot audio' : 'recipe-dot';
+        if (audio) {
+          dot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+        } else {
+          dot.style.background = hexOf([rec.params.r ?? 0, rec.params.g ?? 0, rec.params.b ?? 0]);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'recipe-meta';
+        meta.innerHTML = `<span class="recipe-name"></span><span class="recipe-desc"></span>`;
+        meta.querySelector('.recipe-name').textContent = rec.name;
+        meta.querySelector('.recipe-desc').textContent = describeRecipe(rec);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'recipe-del';
+        delBtn.title = 'Delete recipe';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const updated = loadRecipes();
+          updated.splice(idx, 1);
+          saveRecipes(updated);
+          renderRecipes();
+          toast(`Removed recipe "${rec.name}"`);
+        });
+
+        card.append(dot, meta, delBtn);
+        card.addEventListener('click', () => applyRecipe(rec));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            applyRecipe(rec);
+          }
+        });
+        grid.append(card);
+      });
+    };
+
+    $('saveRecipeBtn').addEventListener('click', () => {
+      const input = $('recipeNameInput');
+      const eff = state.activeEffect;
+      const rawName = input.value.trim();
+      const autoName = rawName || `${eff} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+
+      const list = loadRecipes();
+      const currentParams = { ...state[eff] };
+
+      const isDuplicate = list.some(r => r.effect === eff && JSON.stringify(r.params) === JSON.stringify(currentParams));
+      if (isDuplicate) {
+        toast('An identical recipe already exists!');
+        return;
+      }
+
+      list.unshift({
+        id: 'usr-' + Date.now(),
+        name: autoName,
+        effect: eff,
+        params: currentParams
+      });
+      saveRecipes(list);
+      input.value = '';
+      renderRecipes();
+      toast(`Saved recipe "${autoName}"`);
+    });
+
+    $('recipeNameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('saveRecipeBtn').click();
+    });
+
+    renderRecipes();
+  })();
+
+  $('replayPreviewBtn').addEventListener('click', () => {
+    animStartTime = performance.now();
+    if (writer && editorReady && !isAudioEffect()) {
+      runCurrentEffect();
+    }
+  });
+
+  const setStatus = (s, kind = '') => {
+    $('status').textContent = s;
+    $('dot').className = 'dot ' + kind;
+  };
+
+  const ICON_CONNECT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5z"/><path d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5z"/><path d="M3 21l2.5 -2.5"/><path d="M18.5 5.5l2.5 -2.5"/><path d="M10 11l-2 2"/><path d="M13 14l-2 2"/></svg>';
+  const ICON_DISCONNECT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5z"/><path d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5z"/><path d="M3 21l2.5 -2.5"/><path d="M18.5 5.5l2.5 -2.5"/><path d="M10 11l-2 2"/><path d="M13 14l-2 2"/><path d="M16 16l4 4"/><path d="M20 16l-4 4"/></svg>';
+  const setConnectBtn = (icon, label) => { $('connectBtn').innerHTML = icon + '<span>' + label + '</span>'; };
+
+  const updateConnectionUI = (isConnected, isWaiting = false) => {
+    const btn = $('connectBtn');
+    const hwOn = isConnected && !!writer;
+    ['runOnArduinoBtn', 'stopOnArduinoBtn'].forEach(id => {
+      const b = $(id);
+      b.disabled = !hwOn;
+      b.title = hwOn ? '' : 'Connect to the Arduino first';
+    });
+    if (isConnected) {
+      btn.classList.add('connected');
+      setConnectBtn(isWaiting ? ICON_CONNECT : ICON_DISCONNECT, isWaiting ? 'Connecting…' : 'Disconnect');
+      btn.className = 'danger';
+      btn.style.background = '#4d1f24';
+      btn.style.borderColor = '#8a3840';
+      btn.style.color = '#ffd6d6';
+    } else {
+      btn.classList.remove('connected');
+      setConnectBtn(ICON_CONNECT, 'Connect to Arduino');
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+      btn.className = 'primary';
+    }
+  };
+  let thresholdsKnown = false;
+  const showThresholds = () => {
+    $('startChargingThreshold').textContent = thresholdsKnown ? START_CHARGING_V.toFixed(2) + ' V' : '— V';
+    $('stopChargingThreshold').textContent = thresholdsKnown ? STOP_CHARGING_V.toFixed(2) + ' V' : '— V';
+  };
+  showThresholds();
+
+  const setBatteryCells = (level, colour) => {
+    const cells = $('batteryFill').children, per = 100 / cells.length;
+    $('batteryFill').style.setProperty('--bc', colour);
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].style.setProperty('--f', Math.max(0, Math.min(1, (level - i * per) / per)).toFixed(3));
+    }
+  };
+
+  let lastBatteryV = null, batteryReqTimer = null, initialVoltageTimer = null, isCharging = false;
+  const BATTERY_REQUEST_TIMEOUT_MS = 15000;
+
+  let lastBandLabel = null;
+  const BOLT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+  const renderBatteryTag = () => {
+    const tag = $('batteryTag');
+    if (lastBandLabel === null) tag.innerHTML = isCharging ? BOLT_SVG + 'Charging' : 'Not available';
+    else tag.innerHTML = isCharging ? BOLT_SVG + 'Charging' : lastBandLabel;
+    tag.title = isCharging ? 'Charging: the battery voltage is re-measured every 15 minutes (the charger pauses for a few seconds)' : '';
+    $('batteryIcon').classList.toggle('critical', !isCharging && lastBandLabel === 'Critical');
+  };
+
+  const setChargingState = on => {
+    isCharging = on;
+    renderBatteryTag();
+  };
+
+  const requestBatteryReading = () => {
+    const msgEl = $('batteryMessage');
+    msgEl.textContent = 'Requesting fresh reading…';
+    msgEl.classList.add('is-requesting');
+    sendLine('VOLTAGE_REQUEST', false);
+    clearTimeout(batteryReqTimer);
+    batteryReqTimer = setTimeout(() => {
+      if (!writer) return;
+      const msgEl = $('batteryMessage');
+      msgEl.classList.remove('is-requesting');
+      msgEl.textContent = lastBatteryV === null ? 'Waiting for data' : '';
+      toast('No battery reading received. Try again.', 'warn');
+    }, BATTERY_REQUEST_TIMEOUT_MS);
+  };
+
+  const scheduleInitialVoltageRequest = () => {
+    clearTimeout(initialVoltageTimer);
+    initialVoltageTimer = setTimeout(() => {
+      if (writer && lastBatteryV === null) requestBatteryReading();
+    }, 3000);
+  };
+
+  const SOC_CURVE = [
+    [4.20, 100], [4.15, 95], [4.11, 90], [4.08, 85], [4.02, 80], [3.98, 75], [3.95, 70],
+    [3.91, 65], [3.87, 60], [3.85, 55], [3.84, 50], [3.82, 45], [3.80, 40], [3.79, 35],
+    [3.77, 30], [3.75, 25], [3.73, 20], [3.71, 15], [3.69, 10], [3.61, 5], [3.27, 0]
+  ];
+  const voltageToPercent = v => {
+    if (v >= SOC_CURVE[0][0]) return 100;
+    const last = SOC_CURVE[SOC_CURVE.length - 1];
+    if (v <= last[0]) return 0;
+    for (let i = 0; i < SOC_CURVE.length - 1; i++) {
+      const [v1, p1] = SOC_CURVE[i], [v2, p2] = SOC_CURVE[i + 1];
+      if (v <= v1 && v >= v2) return Math.round(p2 + (v - v2) / (v1 - v2) * (p1 - p2));
+    }
+    return 0;
+  };
+
+  const setBatteryStatus = (voltage = null) => {
+    lastBatteryV = Number.isFinite(voltage) ? voltage : null;
+    clearTimeout(batteryReqTimer);
+	$('batteryMessage').classList.remove('is-requesting');
+    const tag = $('batteryTag');
+    if (voltage === null || !Number.isFinite(voltage)) {
+      $('batteryVoltage').textContent = '— V';
+      $('batteryMessage').textContent = writer ? 'Waiting for data' : 'Disconnected';
+      setBatteryCells(0, '#8793a1');
+      lastBandLabel = null; renderBatteryTag(); tag.className = 'battery-tag';
+      tag.style.color = '';
+      const quipEl = $('batteryQuip');
+      if (quipEl) { quipEl.textContent = 'awaiting battery data…'; quipEl.classList.add('dim'); }
+      lastQuipKey = '';
+      $('batteryPercent').textContent = '';
+      setChargingState(false);
+      return;
+    }
+    const BANDS = [
+      { max: START_CHARGING_V, label: 'Critical', colour: [255, 0, 0], tag: 'low' },
+      { max: 3.60, label: 'Low',      colour: [255, 128, 0], tag: 'low' },
+      { max: 3.70, label: 'Medium',   colour: [255, 200, 0], tag: 'warn' },
+      { max: 3.80, label: 'OK',       colour: [200, 255, 0], tag: 'good' },
+      { max: 4.00, label: 'High',     colour: [100, 255, 0], tag: 'good' },
+      { max: Infinity, label: 'Full', colour: [0, 255, 0], tag: 'good' }
+    ];
+    const level = Math.max(0, Math.min(100,
+      (voltage - START_CHARGING_V) / (STOP_CHARGING_V - START_CHARGING_V) * 100));
+    const band = BANDS.find(b => voltage < b.max) || BANDS[BANDS.length - 1];
+    const [r, g, b] = band.colour;
+    const colour = `rgb(${r},${g},${b})`;
+    $('batteryVoltage').textContent = voltage.toFixed(2) + ' V';
+    $('batteryMessage').textContent = '';
+    setBatteryCells(level, colour);
+    lastBandLabel = band.label; renderBatteryTag(); tag.className = 'battery-tag ' + band.tag;
+    tag.style.color = colour; tag.style.borderColor = colour;
+    const pctEl = $('batteryPercent');
+    pctEl.textContent = voltageToPercent(voltage) + '%';
+    pctEl.style.color = colour;
+    pctEl.title = 'Estimated from a typical Li-ion voltage curve. Readings are taken under a 100 mA load, so the real charge may be slightly higher.';
+    const quipEl = $('batteryQuip');
+    if (quipEl) {
+      const pool = BATTERY_QUIPS[band.label] || [];
+      if (pool.length) {
+        if (lastQuipKey !== band.label || Math.random() < 0.35) {
+          quipEl.textContent = pool[Math.floor(Math.random() * pool.length)];
+          lastQuipKey = band.label;
+        }
+        quipEl.classList.remove('dim'); quipEl.style.color = 'var(--muted)';
+      } else {
+        quipEl.textContent = '';
+      }
+    }
+  };
+
+  const sendLine = async (line) => {
+    if (!writer) return false;
+    try {
+      await writer.write(new TextEncoder().encode(line + '\n'));
+      return true;
+    } catch (e) {
+      setStatus('Connection error', 'err');
+      return false;
+    }
+  };
+
+  const queueEffectSend = () => {
+    clearTimeout(sendTimer);
+    if (!writer || !editorReady) return;
+    sendTimer = setTimeout(() => {
+      sendTimer = null;
+      const { r, g, b } = state.setColor;
+      sendLine(`RGB_SET,${r},${g},${b}`, false);
+    }, 75);
+  };
+
+  async function runCurrentEffect() {
+    if (!writer || !editorReady) return;
+    const eff = state.activeEffect;
+    if (eff === 'setColor') {
+      const { r, g, b } = state.setColor;
+      await sendLine(`RGB_SET,${r},${g},${b}`, true);
+    } else if (eff === 'flash') {
+      playFlash();
+    } else if (eff === 'fadeIn') {
+      playFade('in');
+    } else if (eff === 'fadeOut') {
+      playFade('out');
+    } else if (eff === 'myTone') {
+      const { frequency, frequencyStep, duration, beepCount, pauseBetween } = state.myTone;
+      playToneSequence(frequency, frequencyStep, duration, beepCount, pauseBetween);
+    } else if (eff === 'myToneRepeat') {
+      startRepeatTimer();
+    }
+  }
+
+  $('runOnArduinoBtn').addEventListener('click', async () => {
+    animStartTime = performance.now();
+    if (!writer) {
+      toast('Not connected to Arduino. Click "Connect to Arduino" first.');
+      return;
+    }
+    if (!editorReady) await sendLine('EDITOR_HEARTBEAT', false);
+    cancelSequence();
+    await runCurrentEffect();
+    toast('Effect started: ' + state.activeEffect);
+  });
+
+  $('stopOnArduinoBtn').addEventListener('click', async () => {
+    if (!writer) { toast('Not connected to Arduino.'); return; }
+    cancelSequence();
+    const eff = state.activeEffect;
+    if (eff === 'setColor') {
+      const { r, g, b } = state.setColor;
+      await sendLine(`RGB_SET,${r},${g},${b}`, true);
+      toast('Static colour kept.');
+      return;
+    }
+    await sendLine('RGB_SET,0,0,0', true);
+    toast('Stopped. LED off.');
+  });
+
+  const parseLine = line => {
+    line = line.trim();
+    if (!line) return;
+    const batteryMatch = line.match(/Battery state:\s*([0-9]+(?:\.[0-9]+)?)\s*V/i);
+    if (batteryMatch) { setBatteryStatus(Number(batteryMatch[1])); return; }
+    const vbat = line.match(/^VBAT,(\d+)$/);
+    if (vbat) { const mv = Number(vbat[1]); setBatteryStatus(mv / 1000); monitorOnBattery(mv); return; }
+    const chg = line.match(/^CHG,([01])$/);
+    if (chg) { setChargingState(chg[1] === '1'); return; }
+    const thrMatch = line.match(/^THRESHOLDS,(\d+),(\d+)$/);
+    if (thrMatch) {
+      const lo = Number(thrMatch[1]) / 1000, hi = Number(thrMatch[2]) / 1000;
+      if (lo > 0 && hi > lo) { START_CHARGING_V = lo; STOP_CHARGING_V = hi; thresholdsKnown = true; showThresholds(); }
+      return;
+    }
+    if (line === 'EDITOR_ACTIVE') {
+      if (activeTab !== 'designer') return;
+      const wasReady = editorReady;
+      editorReady = true;
+      lastHeartbeatAck = performance.now();
+      setStatus('Serial Link Active · Live', 'pulse');
+      updateConnectionUI(true, false);
+      if (!wasReady) { sendLine('THRESHOLDS_GET'); scheduleInitialVoltageRequest(); }
+      return;
+    }
+    if (line === 'EDITOR_INACTIVE') {
+      editorReady = false;
+      if (port) setStatus('Connected — waiting for Arduino');
+      return;
+    }
+    if (line === 'MONITOR_ACTIVE') {
+      if (activeTab !== 'monitor') return;
+      const wasReady = monitorReady;
+      monitorReady = true;
+      lastHeartbeatAck = performance.now();
+      setStatus('Serial Link Active · Live', 'pulse');
+      updateConnectionUI(true, false);
+      if (!wasReady) { sendLine('THRESHOLDS_GET', false); scheduleInitialVoltageRequest(); }
+      return;
+    }
+    if (activeTab === 'monitor') {
+      let m;
+      if ((m = line.match(/^A,(\d+),(\d+),(\d+),(-?\d+)$/))) { monitorOnSample(+m[1], +m[2], +m[3], +m[4]); return; }
+      if ((m = line.match(/^CFG,(\d+),(\d+),(-?\d+)$/))) { monitorOnCfg(+m[1], +m[2], +m[3]); return; }
+      if ((m = line.match(/^E,(\d+)(?:,(-?\d+))?$/))) { monitorOnEvent(+m[1], m[2] === undefined ? null : +m[2]); return; }
+    }
+    const p = line.split(',');
+    if (p[0] === 'RGB_STATE' && p.length === 4) {
+      if (sendTimer) return;
+      const vals = p.slice(1).map(Number);
+      if (vals.every(v => Number.isInteger(v) && v >= 0 && v <= 255)) {
+        if (state.activeEffect === 'setColor') setActiveRgb(vals, false);
+        else [state.setColor.r, state.setColor.g, state.setColor.b] = vals;
+      }
+      return;
+    }
+  };
+
+  const readLoop = async () => {
+    let buffer = '';
+    keepReading = true;
+    try {
+      while (keepReading && port.readable) {
+        reader = port.readable.getReader();
+        try {
+          while (keepReading) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += new TextDecoder().decode(value, { stream: true });
+            let n;
+            while ((n = buffer.indexOf('\n')) >= 0) {
+              parseLine(buffer.slice(0, n));
+              buffer = buffer.slice(n + 1);
+            }
+            if (buffer.length > 512) buffer = '';
+          }
+        } finally { reader.releaseLock(); reader = null; }
+      }
+    } catch (e) { if (keepReading) setStatus('Read error', 'err'); }
+  };
+
+  async function toggleConnection() {
+    if (writer) {
+      await disconnect();
+    } else {
+      await connect();
+    }
+  }
+
+  const PORT_KEY = 'tvControllerSavedPortV1';
+  const USB_VENDORS = { 0x0403: 'FTDI', 0x1A86: 'CH340', 0x10C4: 'CP210x', 0x2341: 'Arduino', 0x067B: 'Prolific' };
+  const hex4 = n => n.toString(16).toUpperCase().padStart(4, '0');
+  const loadSavedPort = () => { try { return JSON.parse(localStorage.getItem(PORT_KEY)); } catch (e) { return null; } };
+
+  function showSavedPort() {
+    const s = loadSavedPort();
+    $('portChipText').textContent = s
+      ? `${s.label ? s.label + ' · ' : ''}${USB_VENDORS[s.vid] || 'USB'} ${hex4(s.vid)}:${hex4(s.pid)}`
+      : 'No port saved';
+    $('portActions').style.display = s ? '' : 'none';
+    $('portForget').style.display = s ? '' : 'none';
+    $('portLabel').style.display = s ? '' : 'none';
+  }
+
+  async function findSavedPort() {
+    const s = loadSavedPort();
+    if (!s) return null;
+    const ports = await navigator.serial.getPorts();
+    return ports.find(p => { const i = p.getInfo(); return i.usbVendorId === s.vid && i.usbProductId === s.pid; }) || null;
+  }
+
+  async function connect(forcePicker = false) {
+    if (!('serial' in navigator)) {
+      toast('Web Serial is not available in this browser. Use Chrome or Edge.');
+      return;
+    }
+    try {
+      updateConnectionUI(true, true);
+      port = (forcePicker ? null : await findSavedPort()) || await navigator.serial.requestPort();
+      await port.open({ baudRate: Number($('baud').value) });
+      const info = port.getInfo();
+      if (info.usbVendorId !== undefined) {
+        const prev = loadSavedPort();
+        const keep = prev && prev.vid === info.usbVendorId && prev.pid === info.usbProductId ? prev.label : undefined;
+        localStorage.setItem(PORT_KEY, JSON.stringify({ vid: info.usbVendorId, pid: info.usbProductId, label: keep }));
+        showSavedPort();
+      }
+      writer = port.writable.getWriter();
+      editorReady = false;
+      setStatus('Connected — waiting for Arduino', 'waiting');
+      updateConnectionUI(true, true);
+      setBatteryStatus();
+      readLoop();
+      lastHeartbeatAck = performance.now();
+      monitorReady = false;
+      await sendHeartbeat();
+      heartbeatTimer = setInterval(() => {
+        if (!writer) return;
+        sendHeartbeat();
+        if ((activeTab === 'monitor' ? monitorReady : editorReady) && (performance.now() - lastHeartbeatAck > 5000)) {
+          setStatus('Handshake Timeout (Retrying…)', 'err');
+        }
+      }, 2000);
+    } catch (e) {
+      const busy = e && (e.name === 'NetworkError' || e.name === 'InvalidStateError');
+      setStatus(busy ? 'Port in use (close PuTTY / Serial Monitor)' : 'Not connected', 'err');
+      updateConnectionUI(false);
+      writer = null;
+      port = null;
+    }
+  }
+
+  async function disconnect() {
+    keepReading = false;
+    clearInterval(heartbeatTimer); heartbeatTimer = null;
+    clearTimeout(sendTimer); sendTimer = null;
+    cancelSequence();
+    editorReady = false;
+    monitorReady = false;
+
+    try { if (writer) await writer.write(new TextEncoder().encode('EDITOR_OFF\n')); } catch (e) {}
+    try { if (writer) writer.releaseLock(); } catch (e) {}
+    writer = null;
+
+    try { if (reader) await reader.cancel(); } catch (e) {}
+    await new Promise(r => setTimeout(r, 100));
+    try { if (port) await port.close(); } catch (e) {}
+    port = null;
+
+    setStatus('Not connected');
+    updateConnectionUI(false);
+    setBatteryStatus();
+  }
+  
+  const customKey = 'arduinoRgbCustomPaletteV2';
+  const loadCustom = () => { try { return JSON.parse(localStorage.getItem(customKey) || '[]'); } catch (e) { return []; } };
+  const saveCustom = list => localStorage.setItem(customKey, JSON.stringify(list));
+
+  function renderPalette() {
+    const key = $('palette').value;
+    const list = key === 'custom' ? loadCustom() : presets[key];
+    $('swatches').innerHTML = '';
+    list.forEach(([name, hex]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'swatch'; btn.title = name + ' ' + hex;
+      const colour = document.createElement('div');
+      colour.className = 'swatch-color'; colour.style.background = hex;
+      const label = document.createElement('span');
+      label.className = 'swatch-name'; label.textContent = name;
+      btn.append(colour, label);
+      btn.addEventListener('click', () => {
+        if (isAudioEffect()) {
+          state.activeEffect = 'setColor';
+          document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b.dataset.effect === 'setColor'));
+          renderEffectControls();
+        }
+        setActiveRgb(hexToRgb(hex));
+      });
+      $('swatches').append(btn);
+    });
+    $('customCount').textContent = loadCustom().length + ' saved';
+    $('clearCustom').disabled = key !== 'custom' || !list.length;
+  }
+
+  const hsvToRgb = (h, s, v) => {
+    const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+    const rgb = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return rgb.map(n => Math.round((n + m) * 255));
+  };
+
+  const svCanvas = $('svPicker'), hueCanvas = $('huePicker');
+  const svContext = svCanvas.getContext('2d'), hueContext = hueCanvas.getContext('2d');
+
+  function resizePickerCanvases() {
+    const svRect = svCanvas.getBoundingClientRect();
+    const hueRect = hueCanvas.getBoundingClientRect();
+    svCanvas.width = Math.max(1, Math.round(svRect.width));
+    svCanvas.height = Math.max(1, Math.round(svRect.height));
+    hueCanvas.width = Math.max(1, Math.round(hueRect.width));
+    hueCanvas.height = Math.max(1, Math.round(hueRect.height));
+    drawPicker();
+  }
+
+  function drawPicker() {
+    const w = svCanvas.width, h = svCanvas.height;
+    svContext.clearRect(0, 0, w, h);
+    svContext.fillStyle = `hsl(${pickerHue},100%,50%)`;
+    svContext.fillRect(0, 0, w, h);
+    let gradient = svContext.createLinearGradient(0, 0, w, 0);
+    gradient.addColorStop(0, '#fff'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    svContext.fillStyle = gradient; svContext.fillRect(0, 0, w, h);
+    gradient = svContext.createLinearGradient(0, 0, 0, h);
+    gradient.addColorStop(0, 'rgba(0,0,0,0)'); gradient.addColorStop(1, '#000');
+    svContext.fillStyle = gradient; svContext.fillRect(0, 0, w, h);
+    const x = pickerSaturation * w, y = (1 - pickerValue) * h;
+    svContext.beginPath(); svContext.arc(x, y, 7, 0, Math.PI * 2); svContext.strokeStyle = '#000'; svContext.lineWidth = 3; svContext.stroke();
+    svContext.beginPath(); svContext.arc(x, y, 7, 0, Math.PI * 2); svContext.strokeStyle = '#fff'; svContext.lineWidth = 1.5; svContext.stroke();
+    const hg = hueContext.createLinearGradient(0, 0, 0, hueCanvas.height);
+    for (let i = 0; i <= 6; i++) hg.addColorStop(i / 6, `hsl(${i * 60},100%,50%)`);
+    hueContext.fillStyle = hg; hueContext.fillRect(0, 0, hueCanvas.width, hueCanvas.height);
+    const hy = pickerHue / 360 * hueCanvas.height;
+    hueContext.strokeStyle = '#fff'; hueContext.lineWidth = 3;
+    hueContext.strokeRect(1, Math.max(1, Math.min(hueCanvas.height - 5, hy - 2)), hueCanvas.width - 2, 4);
+  }
+
+  function updateFromPicker() {
+    if (isAudioEffect()) {
+      state.activeEffect = 'setColor';
+      document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b.dataset.effect === 'setColor'));
+      renderEffectControls();
+    }
+    pickerUpdating = true;
+    setActiveRgb(hsvToRgb(pickerHue, pickerSaturation, pickerValue));
+    pickerUpdating = false;
+    drawPicker();
+  }
+
+  function updatePickerFromRgb(values) {
+    const [r, g, b] = values.map(v => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = 60 * (((g - b) / d) % 6);
+      else if (max === g) h = 60 * ((b - r) / d + 2);
+      else h = 60 * ((r - g) / d + 4);
+    }
+    if (h < 0) h += 360;
+    pickerHue = h;
+    pickerSaturation = max === 0 ? 0 : d / max;
+    pickerValue = max;
+    drawPicker();
+  }
+
+  function bindPicker(canvas, kind) {
+    let dragging = false;
+    const selectAt = e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      if (kind === 'hue') pickerHue = y * 360;
+      else { pickerSaturation = x; pickerValue = 1 - y; }
+      updateFromPicker();
+    };
+    canvas.addEventListener('pointerdown', e => { dragging = true; canvas.setPointerCapture(e.pointerId); selectAt(e); });
+    canvas.addEventListener('pointermove', e => { if (dragging) selectAt(e); });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+  }
+  bindPicker(svCanvas, 'sv');
+  bindPicker(hueCanvas, 'hue');
+
+  window.addEventListener('resize', () => {
+    if ($('pickerPanel').offsetParent !== null) resizePickerCanvases();
+  });
+
+  channels.forEach(c => {
+    $(c).addEventListener('input', () => setActiveRgb(channels.map(k => Number($(k).value))));
+    $(c + 'n').addEventListener('change', () => setActiveRgb(channels.map(k => k === c ? Number($(c + 'n').value) : Number($(k).value))));
+  });
+
+  const hexField = $('hex');
+  hexField.addEventListener('focus', () => { hexFieldTyping = true; });
+  hexField.addEventListener('blur', () => {
+    hexFieldTyping = false;
+    const raw = hexField.value.trim();
+    const parsed = hexToRgb(raw);
+    if (parsed) setActiveRgb(parsed);
+    else hexField.value = hexOf(getActiveRgb());
+  });
+  hexField.addEventListener('input', () => {
+    let raw = hexField.value.trim();
+    if (!raw.startsWith('#') && raw.length === 6) raw = '#' + raw;
+    const parsed = hexToRgb(raw);
+    if (parsed) {
+      setActiveRgb(parsed);
+      if (isAudioEffect()) {
+        state.activeEffect = 'setColor';
+        document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b.dataset.effect === 'setColor'));
+        renderEffectControls();
+      }
+    }
+  });
+  hexField.addEventListener('keydown', e => { if (e.key === 'Enter') $('applyHex').click(); });
+
+  $('applyHex').addEventListener('click', () => {
+    const v = hexToRgb($('hex').value.trim());
+    if (v) {
+      setActiveRgb(v);
+      if (isAudioEffect()) {
+        state.activeEffect = 'setColor';
+        document.querySelectorAll('.effect-btn').forEach(b => b.classList.toggle('active', b.dataset.effect === 'setColor'));
+        renderEffectControls();
+      }
+    } else toast('Enter a valid 6-digit HEX colour, e.g. #FF8800.');
+  });
+
+  const RX_SETCOLOR   = /^led\.setColor\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_FLASH      = /^led\.flash\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_FADEIN     = /^led\.fadeIn\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_FADEOUT    = /^led\.fadeOut\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONE5      = /^MY_TONE\(\s*(\d+)\s*,\s*([+-]?\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONE4      = /^MY_TONE\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONE4S     = /^MY_TONE\(\s*(\d+)\s*,\s*([+-]\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONE3      = /^MY_TONE\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONEREPEAT5= /^MY_TONE_REPEAT\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+  const RX_TONEREPEAT4= /^MY_TONE_REPEAT\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*;?$/i;
+
+  function parseArduinoStatement(raw) {
+    if (typeof raw !== 'string') return null;
+    const text = raw.trim();
+    if (!text) return null;
+    let m;
+    if ((m = RX_SETCOLOR.exec(text)))    return { effect:'setColor',  params:{ r:+m[1], g:+m[2], b:+m[3] } };
+    if ((m = RX_FLASH.exec(text)))       return { effect:'flash',     params:{ r:+m[1], g:+m[2], b:+m[3], timeOn:+m[4], timeOff:+m[5], flashCount:+m[6] } };
+    if ((m = RX_FADEIN.exec(text)))      return { effect:'fadeIn',    params:{ r:+m[1], g:+m[2], b:+m[3], fadeSteps:+m[4], fadeTime:+m[5] } };
+    if ((m = RX_FADEOUT.exec(text)))     return { effect:'fadeOut',   params:{ r:+m[1], g:+m[2], b:+m[3], fadeSteps:+m[4], fadeTime:+m[5] } };
+    if ((m = RX_TONE5.exec(text)))       return { effect:'myTone',    params:{ frequency:+m[1], frequencyStep:+m[2], duration:+m[3], beepCount:+m[4], pauseBetween:+m[5], pauseMode:'explicit' } };
+    if ((m = RX_TONE4S.exec(text)))      return { effect:'myTone',    params:{ frequency:+m[1], frequencyStep:+m[2], duration:+m[3], beepCount:+m[4], pauseBetween:BEEP_PAUSE_MS_DEFAULT, pauseMode:'default' } };
+    if ((m = RX_TONE4.exec(text)))       return { effect:'myTone',    params:{ frequency:+m[1], frequencyStep:0,     duration:+m[2], beepCount:+m[3], pauseBetween:+m[4], pauseMode:'explicit' } };
+    if ((m = RX_TONE3.exec(text)))       return { effect:'myTone',    params:{ frequency:+m[1], frequencyStep:0,     duration:+m[2], beepCount:+m[3], pauseBetween:BEEP_PAUSE_MS_DEFAULT, pauseMode:'default' } };
+    if ((m = RX_TONEREPEAT5.exec(text))) return { effect:'myToneRepeat', params:{ frequency:+m[1], duration:+m[2], beepCount:+m[3], repeatInterval:+m[4], pauseBetween:+m[5], pauseMode:'explicit' } };
+    if ((m = RX_TONEREPEAT4.exec(text))) return { effect:'myToneRepeat', params:{ frequency:+m[1], duration:+m[2], beepCount:+m[3], repeatInterval:+m[4], pauseBetween:BEEP_PAUSE_MS_DEFAULT, pauseMode:'default' } };
+    return null;
+  }
+
+  function normalizeParsedParams(effect, p) {
+    const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+    if (effect === 'setColor') return { r:cl(p.r,0,255), g:cl(p.g,0,255), b:cl(p.b,0,255) };
+    if (effect === 'flash')    return { r:cl(p.r,0,255), g:cl(p.g,0,255), b:cl(p.b,0,255),
+                                        timeOn:cl(p.timeOn,1,60000), timeOff:cl(p.timeOff,0,60000),
+                                        flashCount:cl(p.flashCount,0,100) };
+    if (effect === 'fadeIn' || effect === 'fadeOut')
+      return { r:cl(p.r,0,255), g:cl(p.g,0,255), b:cl(p.b,0,255),
+               fadeSteps:cl(p.fadeSteps,1,255), fadeTime:cl(p.fadeTime,1,60000) };
+    if (effect === 'myTone')
+      return { frequency:cl(p.frequency,FREQ_MIN_HZ,FREQ_MAX_HZ),
+               frequencyStep:cl(p.frequencyStep,-5000,5000),
+               duration:cl(p.duration,1,DURATION_MAX_MS),
+               beepCount:cl(p.beepCount,1,BEEPCOUNT_MAX),
+               pauseBetween:cl(p.pauseBetween,BEEP_PAUSE_MS_MIN,BEEP_PAUSE_MS_MAX),
+               pauseMode: p.pauseMode === 'default' ? 'default' : 'explicit' };
+    if (effect === 'myToneRepeat') {
+      const duration    = cl(p.duration,1,DURATION_MAX_MS);
+      const beepCount   = cl(p.beepCount,1,BEEPCOUNT_MAX);
+      const pauseBetween= cl(p.pauseBetween,BEEP_PAUSE_MS_MIN,BEEP_PAUSE_MS_MAX);
+      const minInt      = Math.max(100, Math.ceil(burstMs(duration, beepCount, pauseBetween) * 1.1));
+      return { frequency:cl(p.frequency,FREQ_MIN_HZ,FREQ_MAX_HZ),
+               duration, beepCount, pauseBetween,
+               repeatInterval:cl(p.repeatInterval,minInt,60000),
+               pauseMode: p.pauseMode === 'default' ? 'default' : 'explicit' };
+    }
+    return p;
+  }
+
+  function applyParsedStatement(parsed) {
+    if (!parsed) return false;
+    const params = normalizeParsedParams(parsed.effect, parsed.params);
+    cancelSequence();
+    state.activeEffect = parsed.effect;
+    Object.assign(state[parsed.effect], params);
+    document.querySelectorAll('.effect-btn')
+      .forEach(b => b.classList.toggle('active', b.dataset.effect === parsed.effect));
+    renderEffectControls();
+    return true;
+  }
+
+  const codeField = $('arduinoCode');
+  codeField.addEventListener('focus', () => { codeFieldTyping = true; });
+  codeField.addEventListener('blur', () => {
+    codeFieldTyping = false;
+    const parsed = parseArduinoStatement(codeField.value);
+    if (parsed) {
+      applyParsedStatement(parsed);
+      if ($('autoTriggerLed').checked && writer && editorReady && !isAudioEffect()) {
+        runCurrentEffect();
+      }
+    } else {
+      updateCodeAndWire();
+      if (codeField.value.trim()) toast('Code not recognized — reverted to current effect.');
+    }
+  });
+  codeField.addEventListener('input', () => {
+    const parsed = parseArduinoStatement(codeField.value);
+    if (parsed) applyParsedStatement(parsed);
+  });
+  codeField.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); codeField.blur(); }
+  });
+
+  $('copyCode').addEventListener('click', async () => {
+    const code = $('arduinoCode').value;
+    const button = $('copyCode');
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(code);
+      else {
+        const temp = document.createElement('textarea');
+        temp.value = code; temp.style.position = 'fixed'; temp.style.opacity = '0';
+        document.body.appendChild(temp); temp.select();
+        const copied = document.execCommand('copy'); temp.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable');
+      }
+      setBtnContent(button, 'check', 'Copied!');
+      toast('Copied Arduino C++ statement to clipboard');
+      setTimeout(() => setBtnContent(button, 'copy', 'Copy Code'), 1300);
+    } catch (e) { toast('Could not copy automatically. Please select and copy the code.'); }
+  });
+
+  $('copyHex').addEventListener('click', async () => {
+    const hex = $('hex').value.trim() || $('previewHex').textContent.trim();
+    const button = $('copyHex');
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(hex);
+      else {
+        const temp = document.createElement('textarea');
+        temp.value = hex; temp.style.position = 'fixed'; temp.style.opacity = '0';
+        document.body.appendChild(temp); temp.select();
+        const copied = document.execCommand('copy'); temp.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable');
+      }
+      setBtnContent(button, 'check', 'Copied!');
+      toast('Copied HEX value ' + hex);
+      setTimeout(() => setBtnContent(button, 'copy', 'Copy HEX'), 1300);
+    } catch (e) { toast('Could not copy automatically. Please select and copy the HEX value.'); }
+  });
+
+  $('connectBtn').addEventListener('click', toggleConnection);
+
+  $('portChip').addEventListener('click', async () => {
+    if (writer) await disconnect();
+    await connect(true);
+  });
+
+  $('portForget').addEventListener('click', async e => {
+    e.stopPropagation();
+    if (writer) await disconnect();
+    try { const p = await findSavedPort(); if (p && p.forget) await p.forget(); } catch (err) {}
+    localStorage.removeItem(PORT_KEY);
+    showSavedPort();
+    toast('Saved port forgotten');
+  });
+
+  $('portLabel').addEventListener('click', e => {
+    e.stopPropagation();   // don't trigger the chip's "choose a different port"
+    const s = loadSavedPort();
+    if (!s) return;
+    const v = prompt('Port name to show (e.g. COM5). Leave empty to clear:', s.label || '');
+    if (v === null) return;
+    const label = v.trim().slice(0, 12);
+    localStorage.setItem(PORT_KEY, JSON.stringify({ vid: s.vid, pid: s.pid, label: label || undefined }));
+    showSavedPort();
+  });
+
+  showSavedPort();
+  
+  $('palette').addEventListener('change', renderPalette);
+
+  $('saveColour').addEventListener('click', () => {
+    const list = loadCustom(), hex = hexOf(getActiveRgb());
+    if (list.some(x => x[1] === hex)) { toast('That colour is already saved in your palette.'); return; }
+    list.push(['Custom ' + (list.length + 1), hex]);
+    saveCustom(list);
+    $('palette').value = 'custom';
+    renderPalette();
+    toast('Saved ' + hex + ' to My saved colours');
+  });
+
+  $('clearCustom').addEventListener('click', () => {
+    if (!clearCustomArmed) {
+      clearCustomArmed = true;
+      $('clearCustom').textContent = 'Click again to confirm clear';
+      clearCustomTimer = setTimeout(() => { clearCustomArmed = false; $('clearCustom').textContent = 'Clear saved palette'; }, 3000);
+      return;
+    }
+    clearTimeout(clearCustomTimer);
+    clearCustomArmed = false;
+    $('clearCustom').textContent = 'Clear saved palette';
+    saveCustom([]);
+    renderPalette();
+    toast('Cleared all saved custom colours');
+  });
+
+  navigator.serial?.addEventListener('disconnect', () => { disconnect(); });
+
+  (() => {
+    const icon = $('batteryIcon');
+    if (!icon) return;
+
+    let dragging = false;
+    let startX = 0, startY = 0;
+    let lastX = 0, lastDir = 0;
+    let reversals = 0;
+    let lastReversalTime = 0;
+    let triggeredThisGrab = false;
+
+    const triggerBatteryRefresh = () => {
+      triggeredThisGrab = true;
+      icon.classList.add('synced');
+      setTimeout(() => icon.classList.remove('synced'), 650);
+
+      if (!writer) {
+        toast('Not connected to Arduino.');
+        return;
+      }
+      requestBatteryReading();
+      toast(isCharging ? 'Reading requested. The charger pauses ~5 s to measure.' : 'Battery reading requested');
+    };
+
+    const releaseIcon = () => {
+      if (!dragging) return;
+      dragging = false;
+      icon.classList.remove('grabbing');
+      icon.style.transform = '';
+      if (!triggeredThisGrab && reversals === 0) {
+        toast('Grab and shake the battery icon to refresh');
+      }
+    };
+
+    icon.addEventListener('pointerdown', e => {
+      dragging = true;
+      triggeredThisGrab = false;
+      startX = lastX = e.clientX;
+      startY = e.clientY;
+      lastDir = 0;
+      reversals = 0;
+      lastReversalTime = performance.now();
+      icon.classList.add('grabbing');
+      icon.setPointerCapture(e.pointerId);
+    });
+
+    icon.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      const clampedX = Math.max(-20, Math.min(20, dx * 0.65));
+      const clampedY = Math.max(-10, Math.min(10, dy * 0.5));
+      const vx = e.clientX - lastX;
+      const tilt = Math.max(-14, Math.min(14, vx * 0.9));
+      icon.style.transform = `translate(${clampedX}px, ${clampedY}px) rotate(${tilt}deg)`;
+
+      if (Math.abs(vx) >= 3) {
+        const dir = vx > 0 ? 1 : -1;
+        const now = performance.now();
+        if (now - lastReversalTime > 650) {
+          reversals = 0;
+        }
+        if (lastDir !== 0 && dir !== lastDir) {
+          reversals++;
+          lastReversalTime = now;
+          if (reversals >= 3 && !triggeredThisGrab) {
+            triggerBatteryRefresh();
+          }
+        }
+        lastDir = dir;
+      }
+      lastX = e.clientX;
+    });
+
+    icon.addEventListener('pointerup', releaseIcon);
+    icon.addEventListener('pointercancel', releaseIcon);
+
+    icon.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        icon.style.transform = 'translateX(-6px) rotate(-8deg)';
+        setTimeout(() => { icon.style.transform = 'translateX(6px) rotate(8deg)'; }, 70);
+        setTimeout(() => { icon.style.transform = ''; triggerBatteryRefresh(); }, 140);
+      }
+    });
+  })();
+
+  setInterval(() => {
+    const quipEl = $('batteryQuip');
+    if (!quipEl || quipEl.classList.contains('dim')) return;
+    const pool = BATTERY_QUIPS[lastQuipKey] || [];
+    if (pool.length < 2) return;
+    let next = quipEl.textContent;
+    let tries = 0;
+    while (next === quipEl.textContent && tries++ < 6) next = pool[Math.floor(Math.random() * pool.length)];
+    quipEl.textContent = next;
+  }, 6000);
+
+  function sendHeartbeat() {
+    return sendLine(activeTab === 'monitor' ? 'MONITOR_HEARTBEAT' : 'EDITOR_HEARTBEAT', false);
+  }
+
+  function setTab(tab) {
+    if (tab === activeTab) return;
+    cancelSequence();
+    activeTab = tab;
+    editorReady = false;
+    monitorReady = false;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $('designerView').style.display = tab === 'designer' ? '' : 'none';
+    $('monitorView').style.display = tab === 'monitor' ? '' : 'none';
+    if (tab === 'designer') {
+      requestAnimationFrame(() => { if ($('pickerPanel').offsetParent !== null) resizePickerCanvases(); });
+    } else {
+      ensureRec();
+    }
+    if (writer) {
+      setStatus('Connected — waiting for Arduino', 'waiting');
+      sendHeartbeat();
+    }
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab-btn');
+    if (b) setTab(b.dataset.tab);
+  });
+  
+   (() => {
+    const tabs = $('tabs');
+    const row = tabs.parentElement;  // .battery-thresholds
+    const items = row.querySelectorAll('.battery-threshold');
+    const fit = () => {
+      tabs.classList.remove('icons-only');  // measure with full labels
+      const wrapped = tabs.getBoundingClientRect().top > items[0].getBoundingClientRect().top + 4;
+      tabs.classList.toggle('icons-only', wrapped);
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    items.forEach(el => ro.observe(el));  // threshold text changes width when real values arrive
+    tabs.addEventListener('click', () => requestAnimationFrame(fit));
+    document.fonts?.ready.then(fit);
+  })();
+
+  const STATE_NAMES = ['Init', 'WaitForLoud', 'LoudFound', 'LoudConfirmed', 'WaitForSilence', 'SilenceFound', 'SilenceConfirmed', 'AbortingRestore'];
+  const STATE_COLORS = ['#6b7785', '#63d69a', '#ffc66d', '#ff7777', '#ff9f5a', '#64b5f6', '#9b8cff', '#e06fd0'];
+  const EV_CATS = {
+    vol: { label: 'Volume', color: '#ff9f5a' },
+    chg: { label: 'Charging', color: '#63d69a' },
+    ir:  { label: 'IR', color: '#64b5f6' },
+    set: { label: 'Settings', color: '#e06fd0' },
+    bat: { label: 'Battery', color: '#ffc66d' }
+  };
+  const IR_NAMES = {
+    0x00: '0', 0x01: '1', 0x02: '2', 0x03: '3', 0x04: '4', 0x05: '5', 0x06: '6', 0x07: '7', 0x08: '8', 0x09: '9',
+    0x0A: 'Back', 0x0C: 'Power', 0x0D: 'Mute', 0x0F: 'Info', 0x10: 'VOL+', 0x11: 'VOL−', 0x20: 'CH+', 0x21: 'CH−',
+    0x28: '>>| (deadband +)', 0x2B: '|<< (deadband −)', 0x2C: 'Play', 0x30: 'Pause', 0x31: 'Stop (reset)', 0x37: 'Record (sleep)',
+    0x38: 'Source (charge toggle)', 0x3C: 'TTX/MIX (tone toggle)', 0x54: 'Home', 0x58: 'Up', 0x59: 'Down', 0x5A: 'Left',
+    0x5B: 'Right', 0x5C: 'OK', 0x5D: 'Multiview (HDMI)', 0x76: 'Netflix (Jellyfin)', 0x9F: 'Exit (battery blink)',
+    0xBE: 'Smart (delayed off)', 0xD2: 'CH list'
+  };
+  const onOff = v => v ? 'ON' : 'OFF';
+  const EVENT_DEFS = {
+    1:  ['vol', a => `Volume − (step ${a})`],
+    2:  ['vol', a => `Volume + (${a} left to restore)`],
+    3:  ['vol', () => 'Loud confirmed, lowering volume'],
+    4:  ['vol', () => 'Volume lowered, waiting for silence'],
+    5:  ['vol', () => 'Restore aborted (loud again)'],
+    6:  ['vol', () => 'Volume restored'],
+    7:  ['chg', a => `Low voltage${a != null ? ' ' + (a / 1000).toFixed(2) + ' V' : ''}, charging started`],
+    8:  ['chg', () => 'Charging paused to measure battery'],
+    9:  ['chg', () => 'Charging complete'],
+    10: ['chg', () => 'Charging resumed'],
+    11: ['chg', a => a ? 'Charging STARTED by user' : 'Charging STOPPED by user'],
+    12: ['chg', () => 'Battery full, charging not started'],
+    13: ['ir',  a => `IR 0x${a.toString(16).toUpperCase().padStart(2, '0')}${IR_NAMES[a] ? ' · ' + IR_NAMES[a] : ''}`],
+    14: ['set', a => `Tone feedback ${onOff(a)}`],
+    15: ['set', a => `Automatic volume control ${onOff(a)}`],
+    16: ['set', a => a ? 'TV muted' : 'TV unmuted'],
+    17: ['set', a => a ? 'HDMI source selected' : 'TV source selected'],
+    18: ['set', () => 'TV power off scheduled (30 min)'],
+    19: ['bat', () => 'Battery voltage blink']
+  };
+
+  const MAX_SAMPLES = 100000, MAX_EVENTS = 5000;
+  let samples = [];
+  let monEvents = [];
+  let monCfg = { high: null, low: null, react: null };
+  let recStart = null, monPaused = false, pausedAt = 0, monHoverX = null;
+  let monViewEnd = null;   // null = follow live, otherwise fixed view end time (ms)
+  let monSetLeft = 0;      // last scrollLeft set by code, to ignore our own scroll events
+  const monFilter = { vol: true, chg: true, ir: true, set: true, bat: true };
+
+  function ensureRec() { if (recStart === null) recStart = performance.now(); }
+  const recNow = () => recStart === null ? 0 : performance.now() - recStart;
+  const fmtTime = ms => {
+    const t = Math.max(0, ms), m = Math.floor(t / 60000), sec = Math.floor(t / 1000) % 60;
+    return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + '.' + String(Math.floor(t % 1000)).padStart(3, '0');
+  };
+
+  function monitorOnSample(mn, mx, st, vol) {
+    ensureRec();
+    samples.push({ t: recNow(), mn, mx, st, vol, bh: monCfg.high, bl: monCfg.low, rc: monCfg.react });
+    if (samples.length > MAX_SAMPLES) samples.splice(0, 10000);
+  }
+  function monitorOnCfg(high, low, react) {
+    monCfg = { high, low, react };
+    addMonEvent('set', `Baselines ${high} / ${low}, reaction ${react * 10} ms`, null, null);
+  }
+  function monitorOnEvent(code, arg) {
+    const def = EVENT_DEFS[code];
+    if (!def) { addMonEvent('set', `Unknown event ${code}${arg !== null ? ',' + arg : ''}`, code, arg); return; }
+    addMonEvent(def[0], def[1](arg), code, arg);
+  }
+  function monitorOnBattery(mv) {
+    if (activeTab === 'monitor' && monitorReady) addMonEvent('bat', `Battery ${(mv / 1000).toFixed(2)} V`, null, mv);
+  }
+
+  function addMonEvent(cat, text, code, arg) {
+    ensureRec();
+    const ev = { t: recNow(), cat, text, code, arg };
+    monEvents.push(ev);
+    if (monEvents.length > MAX_EVENTS) monEvents.splice(0, 500);
+    if (monFilter[cat]) appendEventRow(ev);
+  }
+
+  function eventRow(ev) {
+    const row = document.createElement('div');
+    row.className = 'ev-row';
+    const t = document.createElement('span'); t.className = 'ev-time'; t.textContent = fmtTime(ev.t);
+    const d = document.createElement('span'); d.className = 'ev-dot'; d.style.background = EV_CATS[ev.cat].color;
+    const x = document.createElement('span'); x.textContent = ev.text;
+    row.append(t, d, x);
+    return row;
+  }
+  function appendEventRow(ev) {
+    const box = $('monEvents');
+    const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 24;
+    box.append(eventRow(ev));
+    while (box.children.length > 400) box.removeChild(box.firstChild);
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+  function renderAllEvents() {
+    const box = $('monEvents');
+    box.textContent = '';
+    monEvents.filter(e => monFilter[e.cat]).slice(-400).forEach(e => box.append(eventRow(e)));
+    box.scrollTop = box.scrollHeight;
+  }
+
+  $('monFilters').innerHTML = Object.entries(EV_CATS).map(([k, v]) =>
+    `<label><input type="checkbox" data-cat="${k}" checked><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${v.color}"></i>${v.label}</label>`).join('');
+  $('monFilters').addEventListener('change', e => {
+    const cb = e.target.closest('input[data-cat]');
+    if (!cb) return;
+    monFilter[cb.dataset.cat] = cb.checked;
+    renderAllEvents();
+  });
+
+  $('monLegend').innerHTML =
+    '<span><i style="background:#64b5f6"></i>Audio min–max</span>' +
+    '<span><i style="background:#ff7777"></i>Audio outside baseline</span>' +
+    '<span><i style="background:rgba(99,214,154,.45)"></i>Baseline band (low–high)</span>' +
+    STATE_NAMES.map((n, i) => `<span><i style="background:${STATE_COLORS[i]}"></i>${n}</span>`).join('') +
+    '<span><i style="background:#ff9f5a"></i>Volume steps (0–5)</span>';
+
+  let monAutoPaused = false;   // true when the scrollbar paused the view, not the button
+
+  function setMonPaused(p) {
+    monPaused = p;
+    if (p) pausedAt = recNow();
+    else monViewEnd = null;    // Resume always returns to live
+    setBtnContent($('monPauseBtn'), p ? 'play' : 'pause', p ? 'Resume' : 'Pause');
+    $('monPauseBtn').classList.toggle('is-paused', p);
+  }
+
+  $('monPauseBtn').addEventListener('click', () => {
+    monAutoPaused = false;
+    setMonPaused(!monPaused);
+  });
+  
+  $('monClearBtn').addEventListener('click', () => {
+    samples = []; monEvents = []; recStart = performance.now(); pausedAt = 0; monViewEnd = null;
+    $('monEvents').textContent = '';
+    toast('Monitor data cleared');
+  });
+
+  const csvQ = t => '"' + String(t).replace(/"/g, '""') + '"';
+  $('monCsvBtn').addEventListener('click', () => {
+    if (!samples.length && !monEvents.length) { toast('Nothing recorded yet.'); return; }
+    const rows = ['time_ms,type,audio_min,audio_max,state,state_name,volume_steps,baseline_high,baseline_low,reaction_ms,event_code,event_arg,event_text'];
+    let i = 0, j = 0;
+    while (i < samples.length || j < monEvents.length) {
+      if (j >= monEvents.length || (i < samples.length && samples[i].t <= monEvents[j].t)) {
+        const s = samples[i++];
+        rows.push([s.t.toFixed(0), 'A', s.mn, s.mx, s.st, STATE_NAMES[s.st] || '', s.vol,
+          s.bh ?? '', s.bl ?? '', s.rc != null ? s.rc * 10 : '', '', '', ''].join(','));
+      } else {
+        const e = monEvents[j++];
+        rows.push([e.t.toFixed(0), 'E', '', '', '', '', '', '', '', '', e.code ?? '', e.arg ?? '', csvQ(e.text)].join(','));
+      }
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'monitor_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast(`Exported ${samples.length} samples, ${monEvents.length} events`);
+  });
+
+  const monCanvas = $('monCanvas');
+  const mctx = monCanvas.getContext('2d');
+  monCanvas.addEventListener('mousemove', e => { monHoverX = e.clientX - monCanvas.getBoundingClientRect().left; });
+  monCanvas.addEventListener('mouseleave', () => { monHoverX = null; });
+  
+  $('monScroll').addEventListener('scroll', () => {
+    const sc = $('monScroll');
+    if (Math.abs(sc.scrollLeft - monSetLeft) <= 1) return;   // caused by our own update
+
+    // Back at the right edge: return to live. Resume only if the scrollbar paused it.
+    if (sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 2) {
+      monViewEnd = null;
+      if (monAutoPaused) { monAutoPaused = false; setMonPaused(false); }
+      return;
+    }
+
+    // Scrolled back while running: pause automatically so the button matches.
+    if (!monPaused) { monAutoPaused = true; setMonPaused(true); }
+
+    const total = Math.max(Number($('monWindow').value) * 1000, pausedAt);
+    monViewEnd = (sc.scrollLeft + sc.clientWidth) / sc.scrollWidth * total;
+  });
+
+  const lowerBound = (t) => {
+    let lo = 0, hi = samples.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (samples[m].t < t) lo = m + 1; else hi = m; }
+    return lo;
+  };
+
+  let lastStatsUpdate = 0;
+  function updateMonStats(tEnd) {
+    const now = performance.now();
+    if (now - lastStatsUpdate < 200) return;
+    lastStatsUpdate = now;
+    const last = samples.length ? samples[samples.length - 1] : null;
+    const live = last && (recNow() - last.t) < 1500 && monitorReady;
+    const rate = samples.length ? (() => {
+      const i = lowerBound(recNow() - 2000);
+      return ((samples.length - i) / 2).toFixed(0) + ' Hz';
+    })() : '—';
+    const items = [
+      ['State', last ? (STATE_NAMES[last.st] || last.st) : '—'],
+      ['Audio', last ? `${last.mn}–${last.mx}` : '—'],
+      ['Baseline', monCfg.high != null ? `${monCfg.low} / ${monCfg.high}` : '—'],
+      ['Reaction', monCfg.react != null ? `${monCfg.react * 10} ms` : '—'],
+      ['Volume steps', last ? `${last.vol} / 5` : '—'],
+      ['Rate', live ? rate : '—'],
+      ['Samples', String(samples.length)]
+    ];
+    $('monStats').innerHTML = items.map(([k, v]) => `<div class="mon-stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
+    const pill = $('monPill');
+    if (monViewEnd !== null) { pill.textContent = 'HISTORY'; pill.className = 'mon-pill paused'; }
+    else if (monPaused) { pill.textContent = 'PAUSED'; pill.className = 'mon-pill paused'; }
+    else if (live) { pill.textContent = 'LIVE'; pill.className = 'mon-pill live'; }
+    else { pill.textContent = writer ? 'Waiting for data' : 'Not connected'; pill.className = 'mon-pill'; }
+  }
+
+  function drawMonitor() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = monCanvas.getBoundingClientRect();
+    const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+    if (monCanvas.width !== cw || monCanvas.height !== ch) { monCanvas.width = cw; monCanvas.height = ch; }
+    const W = rect.width, H = rect.height;
+    if (W < 50 || H < 50) return;
+    const c = mctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+
+    const L = 44, R = 8, T = 8, B = 18, stateH = 14, volH = 30, gap = 6;
+    const plotW = W - L - R;
+    const mainH = H - T - B - stateH - volH - gap * 2;
+    const mainTop = T, stateTop = T + mainH + gap, volTop = stateTop + stateH + gap;
+    const Y = v => mainTop + (1 - v / 1023) * mainH;
+
+    const winMs = Number($('monWindow').value) * 1000;
+    const total = Math.max(winMs, monPaused ? pausedAt : recNow());
+    const tEnd = monViewEnd !== null ? Math.min(monViewEnd, total) : (monPaused ? pausedAt : recNow());
+    const tStart = tEnd - winMs;
+    const cols = Math.max(1, Math.floor(plotW));
+
+    // Keep the scrollbar in step with the recording length and view position.
+    const sc = $('monScroll'), inner = $('monScrollInner');
+    const innerW = Math.round(sc.clientWidth * total / winMs);
+    if (inner.style.width !== innerW + 'px') inner.style.width = innerW + 'px';
+    const wantLeft = monViewEnd === null
+      ? sc.scrollWidth
+      : (tEnd / total) * sc.scrollWidth - sc.clientWidth;
+    if (Math.abs(sc.scrollLeft - wantLeft) > 1) sc.scrollLeft = wantLeft;
+    monSetLeft = sc.scrollLeft;
+
+    const mn = new Float32Array(cols).fill(Infinity), mx = new Float32Array(cols).fill(-Infinity);
+    const st = new Int8Array(cols).fill(-1), vl = new Int8Array(cols).fill(-1);
+    const bh = new Float32Array(cols).fill(NaN), bl = new Float32Array(cols).fill(NaN);
+    const lo = lowerBound(tStart);
+    for (let i = lo; i < samples.length; i++) {
+      const s = samples[i];
+      if (s.t > tEnd) break;
+      const x = Math.min(cols - 1, Math.max(0, Math.floor((s.t - tStart) / winMs * cols)));
+      if (s.mn < mn[x]) mn[x] = s.mn;
+      if (s.mx > mx[x]) mx[x] = s.mx;
+      st[x] = s.st; vl[x] = s.vol;
+      if (s.bh != null) { bh[x] = s.bh; bl[x] = s.bl; }
+    }
+    let cbh = NaN, cbl = NaN;
+    if (lo > 0 && samples[lo - 1].bh != null) { cbh = samples[lo - 1].bh; cbl = samples[lo - 1].bl; }
+    for (let x = 0; x < cols; x++) {
+      if (!isNaN(bh[x])) { cbh = bh[x]; cbl = bl[x]; } else { bh[x] = cbh; bl[x] = cbl; }
+    }
+
+    c.font = '10px ui-monospace,Consolas,monospace';
+    const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300];
+    const stepS = steps.find(s => winMs / 1000 / s <= 10) || 300;
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    for (let t = Math.ceil(tStart / (stepS * 1000)) * stepS * 1000; t <= tEnd; t += stepS * 1000) {
+      const x = L + (t - tStart) / winMs * plotW;
+      c.strokeStyle = '#1b2430'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x + .5, mainTop); c.lineTo(x + .5, volTop + volH); c.stroke();
+      c.fillStyle = '#7e90a4';
+      c.fillText(fmtTime(t).slice(0, 5), x, H - B + 4);
+    }
+
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    [0, 256, 512, 768, 1023].forEach(v => {
+      c.strokeStyle = '#1b2430';
+      c.beginPath(); c.moveTo(L, Math.round(Y(v)) + .5); c.lineTo(L + plotW, Math.round(Y(v)) + .5); c.stroke();
+      c.fillStyle = '#7e90a4'; c.fillText(String(v), L - 5, Y(v));
+    });
+    c.fillText('state', L - 5, stateTop + stateH / 2);
+    c.fillText('vol', L - 5, volTop + volH / 2);
+
+    for (let x = 0; x < cols; x++) {
+      if (isNaN(bh[x])) continue;
+      c.fillStyle = 'rgba(99,214,154,.10)';
+      c.fillRect(L + x, Y(bh[x]), 1.2, Math.max(0, Y(bl[x]) - Y(bh[x])));
+    }
+    c.strokeStyle = 'rgba(99,214,154,.65)'; c.lineWidth = 1;
+    [bh, bl].forEach(arr => {
+      c.beginPath(); let pen = false;
+      for (let x = 0; x < cols; x++) {
+        if (isNaN(arr[x])) { pen = false; continue; }
+        if (!pen) { c.moveTo(L + x, Y(arr[x]) + .5); pen = true; } else c.lineTo(L + x, Y(arr[x]) + .5);
+      }
+      c.stroke();
+    });
+
+    for (const ev of monEvents) {
+      if (ev.t < tStart || ev.t > tEnd || !monFilter[ev.cat]) continue;
+      const x = L + (ev.t - tStart) / winMs * plotW;
+      c.strokeStyle = EV_CATS[ev.cat].color + '66';
+      c.beginPath(); c.moveTo(Math.round(x) + .5, mainTop); c.lineTo(Math.round(x) + .5, volTop + volH); c.stroke();
+    }
+
+    for (let x = 0; x < cols; x++) {
+      if (mx[x] >= 0) {
+        const out = !isNaN(bh[x]) && (mx[x] > bh[x] || mn[x] < bl[x]);
+        c.fillStyle = out ? '#ff7777' : '#64b5f6';
+        c.fillRect(L + x, Y(mx[x]), 1.2, Math.max(1.5, Y(mn[x]) - Y(mx[x])));
+      }
+      if (st[x] >= 0) {
+        c.fillStyle = STATE_COLORS[st[x]] || '#6b7785';
+        c.fillRect(L + x, stateTop, 1.2, stateH);
+      }
+      if (vl[x] >= 0) {
+        const h = Math.min(1, vl[x] / 5) * volH;
+        c.fillStyle = '#ff9f5a';
+        c.fillRect(L + x, volTop + volH - h, 1.2, h);
+      }
+    }
+    c.strokeStyle = '#26313f';
+    c.strokeRect(L + .5, volTop + .5, plotW - 1, volH - 1);
+
+    if (!samples.length) {
+      c.fillStyle = '#7e90a4'; c.font = '13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(writer ? 'Waiting for monitor data…' : 'Connect to the Arduino to start the monitor', L + plotW / 2, mainTop + mainH / 2);
+    }
+
+    const hover = $('monHover');
+    if (monHoverX !== null && monHoverX >= L && monHoverX <= L + plotW && samples.length) {
+      const t = tStart + (monHoverX - L) / plotW * winMs;
+      let i = lowerBound(t);
+      if (i >= samples.length || (i > 0 && t - samples[i - 1].t < samples[i].t - t)) i = Math.max(0, i - 1);
+      const s = samples[i];
+      c.strokeStyle = 'rgba(255,255,255,.55)';
+      c.beginPath(); c.moveTo(Math.round(monHoverX) + .5, mainTop); c.lineTo(Math.round(monHoverX) + .5, volTop + volH); c.stroke();
+      hover.textContent = `t ${fmtTime(s.t)}  audio ${s.mn}–${s.mx}  state ${STATE_NAMES[s.st] || s.st}  vol ${s.vol}` +
+        (s.bh != null ? `  baseline ${s.bl}/${s.bh}` : '');
+    } else if (hover.textContent !== 'Hover the plot to inspect a sample.') {
+      hover.textContent = 'Hover the plot to inspect a sample.';
+    }
+
+    updateMonStats(tEnd);
+  }
+
+  function monitorLoop() {
+    if (activeTab === 'monitor') drawMonitor();
+    requestAnimationFrame(monitorLoop);
+  }
+  requestAnimationFrame(monitorLoop);
+
+  renderEffectControls();
+  renderPalette();
+  requestAnimationFrame(animatePreview);
+
+  requestAnimationFrame(() => {
+    if ($('pickerPanel').offsetParent !== null) resizePickerCanvases();
+  });
+})();
+</script>
+</body>
+</html>
