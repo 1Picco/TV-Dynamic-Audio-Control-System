@@ -267,7 +267,13 @@ The Monitor keeps the controller in normal operation (audio logic, IR, LED feedb
 
 ### Simulation mode (no hardware needed)
 
-To try the page without an Arduino, open it with `?sim` at the end of the address, for example `TV Controller – RGB & Tone Designer.html?sim`. The page connects to a built-in simulated Arduino automatically, so there is no need to click **Connect to Arduino**.
+To try the page without an Arduino, add `?sim` at the end of the address in the browser:
+
+```text
+TV Controller – RGB & Tone Designer.html?sim
+```
+
+The page connects to a built-in simulated Arduino automatically, so there is no need to click **Connect to Arduino**.
 
 The simulator answers the heartbeats and `THRESHOLDS_GET` (3.45 V / 4.20 V, not charging), returns a random battery voltage between 3.60 V and 4.10 V about 3 seconds after `VOLTAGE_REQUEST`, and plays every `TONE_PLAY` beep through the computer speaker. In the Monitor tab it streams made-up audio data (about 30 % loud) with a 660 / 340 baseline and a 5 Hz sample rate.
 
