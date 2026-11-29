@@ -107,7 +107,7 @@ It determines how quickly the system reacts after detecting loud audio and how q
 
 ### Deadband control
 
-The deadband is adjusted from the remote (the former deadband potentiometer was removed). Each step moves both thresholds by 40 ADC counts:
+The deadband is adjusted from the remote. Each step moves both thresholds by 40 ADC counts:
 
 * **Deadband +** (up to 6 steps): `HIGH = 660 + 40·n`, `LOW = 340 − 40·n`. Larger changes are needed before audio counts as loud.
 * **Deadband −** (up to 3 steps): the window shrinks, so the system reacts to smaller changes.
