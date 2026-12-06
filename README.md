@@ -320,6 +320,88 @@ The audio state numbers are: 0 Init, 1 WaitForLoud, 2 LoudFound, 3 LoudConfirmed
 
 ---
 
+## Code Formatter & Annotator
+
+The repository also includes a standalone browser-based tool, [`Code Formatter & Annotator.html`](Code%20Formatter%20%26%20Annotator.html). It helps prepare source code for readability and documentation by applying a consistent formatting style, adding explanatory comments, and checking for common problems.
+
+The tool runs entirely in the browser. It does not upload source code or send it to an external server, and it does not modify the original files on disk automatically.
+
+### Opening the tool
+
+1. Open `Code Formatter & Annotator.html` in a modern desktop browser.
+2. Paste code into the editor, drag a supported file onto the editor, or click **Load file**.
+3. Leave the language setting on **Auto-detect**, or select the language manually.
+4. Use **Annotate** to add comments, or **Format** to apply formatting.
+5. Review the result, then use **Copy** or **Save** to take the edited code out of the tool.
+
+Supported file extensions for loading are `.ino`, `.cpp`, `.c`, `.h`, `.hpp`, `.html`, `.htm`, `.css`, `.js`, `.ts`, `.py`, `.json`, `.txt` and `.xml`.
+
+The language selector provides **Arduino / C++**, **HTML with CSS and JavaScript**, **CSS**, **JavaScript** and **Python**, in addition to automatic detection. Python is recognized by the editor and typo checker, but annotation templates are not currently available for Python.
+
+### Annotate
+
+The **Annotate** function adds explanatory comments based on the structure and purpose of the code. It recognizes common constructs such as:
+
+* CSS rules, media queries, declarations, custom properties and closing blocks
+* HTML elements, sections and closing tags
+* JavaScript functions, conditions, individual statements and closing blocks
+* Arduino / C++ functions, conditions, statements and closing blocks
+
+The tool can place comments above a code line or at the end of it, depending on the comment style represented by the template. It can also retain existing comments or replace them, according to the **Existing comments** setting.
+
+### Template panel
+
+The **Template** panel is central to how the tool works. It provides an editable sample that represents the desired formatting and commenting style.
+
+1. Open the Template panel using the eye-shaped button in the toolbar.
+2. Edit the sample to show the layout and comment style you want.
+3. Use **Annotate** and **Format** to apply the template's style to the code in the main editor.
+
+The tool examines the sample and uses its structure, indentation, spacing and comment placement as a guide. The sample can be edited without changing the source code in the main editor. Use **Reset** in the Template panel to rebuild the sample when needed.
+
+### Format
+
+The **Format** function applies the formatting style represented by the current template. Formatting options include:
+
+* Indentation style and size
+* Whitespace trimming, blank-line handling and file edges
+* Brace placement
+* Spacing around commas, keywords, braces, colons and comments
+* CSS value normalization and expansion of compact CSS rules
+* Spacing between block comments and alignment of end-of-line comments
+
+Formatting and annotation are separate operations: **Format** changes layout and spacing, while **Annotate** adds explanatory comments. Both operations support **Undo**.
+
+Before applying formatting, the tool checks JavaScript and CSS where applicable. If the formatting result would introduce a JavaScript or CSS parsing problem that was not present before, it stops and leaves the source unchanged.
+
+### Code checks and typo detection
+
+The tool also checks the edited code for a range of common issues. Depending on the selected language and code structure, these include:
+
+* Unmatched or incorrectly paired braces, parentheses and brackets
+* Unclosed quotes and comment or code blocks
+* JavaScript syntax errors
+* CSS syntax problems, unknown properties and invalid values
+* Duplicate HTML IDs and references to IDs that do not exist
+* CSS custom properties that are used but not defined
+* Possible spelling mistakes in identifiers and property names
+
+The **Typo check** option controls the spelling checks. The results are shown in a problem list; selecting an item takes the editor to the corresponding line. Some suggested spelling corrections can be applied directly.
+
+These checks are intended as practical editing aids, not as a replacement for compiling, running or testing the project in its target environment.
+
+### Editing and output
+
+* **Load file** opens a supported local source file.
+* **Undo** restores the previous editor contents after an annotation, formatting operation or correction.
+* **Copy** copies the current editor contents to the clipboard.
+* **Save** downloads the edited contents as a file.
+* The editor also provides syntax highlighting, line numbers and file information.
+
+The tool does not edit `.ino` or other source files in place. Review the result and copy or save it when you are satisfied with the changes.
+
+---
+
 ## Modified RGBLed Library
 
 This project includes a modified version of the **RGBLed Arduino library** originally created by **wilmouths**.
