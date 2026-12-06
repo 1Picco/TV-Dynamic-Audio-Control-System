@@ -4,7 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Deep Code Annotator</title>
-        <!-- Page style: 171 rules and 4 animations. -->
+        <!-- Page style: 189 rules and 5 animations. -->
         <style>
             /* Shared settings: 24 named values that other rules read with var(...). */
             :root {
@@ -14,7 +14,7 @@
                 --ctl: #232b3b;                                                            /* not used anywhere yet. Colour #232b3b ■. */
                 --ctl-h: #2d374c;                                                          /* Colour #2d374c ■. */
                 --gut: #11151d;                                                            /* Colour #11151d ■. */
-                --line: #2b3446;                                                           /* Colour #2b3446 ■. */
+                --line: #3f485a;                                                           /* Colour #3f485a ■. */
                 --line2: #3b475f;                                                          /* Colour #3b475f ■. */
                 --text: #e6edf5;                                                           /* Colour #e6edf5 ■. */
                 --muted: #98a6be;                                                          /* Colour #98a6be ■. */
@@ -29,7 +29,7 @@
                 --warn: #fbbf24;                                                           /* Colour #fbbf24 ■. */
                 --warnbg: rgba(251, 191, 36, 0.14);                                        /* Colour #fbbf24 ■ at 14% opacity. */
                 --err: #f87171;                                                            /* Colour #f87171 ■. */
-                --errbg: rgba(248, 113, 113, 0.16);                                        /* not used anywhere yet. Colour #f87171 ■ at 16% opacity. */
+                --errbg: rgba(248, 113, 113, 0.16);                                        /* Colour #f87171 ■ at 16% opacity. */
                 --mono: Consolas,'JetBrains Mono','Fira Code', monospace;                  /* a font list. */
                 --sans: -apple-system, BlinkMacSystemFont,'Segoe UI', Roboto, sans-serif;  /* a font list. */
                 color-scheme: dark;                                                        /* Color scheme: dark. */
@@ -95,7 +95,6 @@
                 gap: 6px;                                                                      /* Gap between items. Larger = items further apart. */
                 transition: background 0.50s ease, border-color 0.50s ease, color 0.50s ease;  /* Makes all buttons change smoothly (taking 0.50s) instead of jumping, for example when the hover style applies. */
             } /* Closing block: button */
-        }
 
             /* Hover: Buttons. */
             button:hover:not(:disabled) {
@@ -127,7 +126,7 @@
             /* Focus: Buttons, dropdowns and input fields. */
             button:focus-visible, select:focus-visible, input:focus-visible {
                 outline: 2px solid var(--accent);  /* 2px solid outline in #38bdf8 ■, from --accent. */
-                outline-inset: 2px;                /* Outline inset: 2px. */
+                outline-offset: 2px;               /* Outline offset: 2px. */
             } /* Closing block: buttons, dropdowns and input fields (focus style) */
 
             /* Topbar header. */
@@ -139,7 +138,7 @@
                 gap: 14px;                             /* Gap between items. Larger = items further apart. */
                 padding: 11px 18px;                    /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--head);               /* Background colour #1a2130 ■, from --head. */
-                border-bottom: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-bottom: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
             } /* Closing block: topbar header */
 
             /* Brand box. */
@@ -197,7 +196,7 @@
             .options {
                 flex-shrink: 0;                        /* Never shrinks when space is tight. */
                 background: var(--panel);              /* Background colour #151b26 ■, from --panel. */
-                border-bottom: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-bottom: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 padding: 11px 18px;                    /* Inner spacing (padding). Larger = more room between the content and the border. */
                 display: flex;                         /* How the element is laid out (none = hidden, flex/grid = layout containers). */
                 flex-wrap: wrap;                       /* Items drop to a new row when they do not fit. */
@@ -217,7 +216,7 @@
             .field>label, .mini>label {
                 font-size: 12px;                  /* Text size. Larger = bigger text. */
                 color: var(--muted);              /* Text colour #98a6be ■, from --muted. */
-                border: 1.5px solid var(--line);  /* 1.5px solid border in #2b3446 ■, from --line. */
+                border: 1.5px solid var(--line);  /* 1.5px solid border in #3f485a ■, from --line. */
             } /* Closing block: labels */
 
             /* Dropdowns and input fields. */
@@ -225,7 +224,7 @@
                 height: 32px;                   /* Height. Larger = taller, smaller = shorter. */
                 padding: 0 9px;                 /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 7px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 color: var(--text);             /* Text colour #e6edf5 ■, from --text. */
                 font-size: 13px;                /* Text size. Larger = bigger text. */
@@ -248,7 +247,7 @@
                 width: 70px;  /* Width. Larger = wider, smaller = narrower. */
             } /* Closing block: all input fields */
 
-            /* Check. */
+            /* Label "Look for common English…". */
             .check {
                 display: flex;        /* How the element is laid out (none = hidden, flex/grid = layout containers). */
                 align-items: center;  /* How children are aligned on the cross axis (center, flex-start, stretch, ...). */
@@ -258,14 +257,14 @@
                 cursor: pointer;      /* Mouse pointer shape shown when hovering this element. */
                 user-select: none;    /* none = text cannot be selected by the user. */
                 white-space: nowrap;  /* How spaces/line breaks are handled (pre = keep exactly, no wrapping). */
-            } /* Closing block: check */
+            } /* Closing block: label "Look for common English…" */
 
-            /* Input fields. */
+            /* Label "Look for common English…". */
             .check input {
                 accent-color: var(--accent);  /* Accent color: #38bdf8, from --accent. */
                 width: 15px;                  /* Width. Larger = wider, smaller = narrower. */
                 height: 15px;                 /* Height. Larger = taller, smaller = shorter. */
-            } /* Closing block: all input fields */
+            } /* Closing block: label "Look for common English…" */
 
             /* Fmtpop. */
             .fmtpop {
@@ -305,7 +304,7 @@
             .pv {
                 flex: 0 0 clamp(340px, 44vw, 620px);  /* Does not grow to fill free space. */
                 margin: 12px 14px 12px 0;             /* Outer spacing (margin). Larger = more empty space around it. */
-                border: 1px solid var(--line);        /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);        /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 10px;                  /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 background: var(--panel);             /* Background colour #151b26 ■, from --panel. */
                 display: flex;                        /* How the element is laid out (none = hidden, flex/grid = layout containers). */
@@ -469,7 +468,7 @@
                 align-items: center;                   /* How children are aligned on the cross axis (center, flex-start, stretch, ...). */
                 gap: 10px;                             /* Gap between items. Larger = items further apart. */
                 padding: 8px 10px;                     /* Inner spacing (padding). Larger = more room between the content and the border. */
-                border-bottom: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-bottom: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 background: var(--head);               /* Background colour #1a2130 ■, from --head. */
             } /* Closing block: pvhead box */
 
@@ -525,28 +524,6 @@
                 outline: none;               /* No outline. */
             } /* Closing block: text box "Template sample" */
 
-            /* Box "tpl sum". */
-            .tplsum {
-                flex-shrink: 0;                     /* Never shrinks when space is tight. */
-                max-height: 36%;                    /* Height. Larger = taller, smaller = shorter. */
-                overflow: auto;                     /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
-                border-top: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
-                padding: 8px 12px;                  /* Inner spacing (padding). Larger = more room between the content and the border. */
-                font-size: 12px;                    /* Text size. Larger = bigger text. */
-                color: var(--muted);                /* Text colour #98a6be ■, from --muted. */
-                line-height: 1.5;                   /* Line spacing. Larger = more space between lines. */
-            } /* Closing block: box "tpl sum" */
-
-            /* Box "tpl sum". */
-            .tplsum b {
-                color: var(--text);  /* Text colour #e6edf5 ■, from --text. */
-            } /* Closing block: box "tpl sum" */
-
-            /* Box "tpl sum". */
-            .tplsum ul {
-                margin: 4px 0 0 16px;  /* Outer spacing (margin). Larger = more empty space around it. */
-            } /* Closing block: box "tpl sum" */
-
             /* Pvtabs. */
             .pvtabs {
                 display: flex;  /* How the element is laid out (none = hidden, flex/grid = layout containers). */
@@ -583,7 +560,7 @@
             /* Pvc. */
             .pvc {
                 margin: 10px 12px 0;            /* Outer spacing (margin). Larger = more empty space around it. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 9px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
                 overflow: hidden;               /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
@@ -592,7 +569,7 @@
             /* Pvt. */
             .pvt {
                 padding: 6px 10px;                     /* Inner spacing (padding). Larger = more room between the content and the border. */
-                border-bottom: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-bottom: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 font-size: 11px;                       /* Text size. Larger = bigger text. */
                 font-weight: 700;                      /* Text weight: bold (700). */
                 color: var(--muted);                   /* Text colour #98a6be ■, from --muted. */
@@ -640,7 +617,7 @@
 
             /* Boxes. */
             .pv2>div+div {
-                border-left: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-left: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
             } /* Closing block: all boxes */
 
             /* Pvt. */
@@ -717,7 +694,7 @@
 
             /* Blk. */
             .blk {
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 9px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 padding: 9px 12px 11px;         /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
@@ -778,7 +755,7 @@
                 min-height: 0;                  /* Height. Larger = taller, smaller = shorter. */
                 display: flex;                  /* How the element is laid out (none = hidden, flex/grid = layout containers). */
                 margin: 12px 14px;              /* Outer spacing (margin). Larger = more empty space around it. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 10px;            /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 overflow: hidden;               /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
                 background: var(--panel);       /* Background colour #151b26 ■, from --panel. */
@@ -790,7 +767,7 @@
                 width: 50px;                          /* Width. Larger = wider, smaller = narrower. */
                 min-width: 50px;                      /* Width. Larger = wider, smaller = narrower. */
                 background: var(--gut);               /* Background colour #11151d ■, from --gut. */
-                border-right: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-right: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 color: var(--gtext);                  /* Text colour #62708a ■, from --gtext. */
                 font: 13px/1.55 var(--mono);          /* Text font shorthand: size 13px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
                 padding: 12px 8px 24px 4px;           /* Inner spacing (padding). Larger = more room between the content and the border. */
@@ -879,7 +856,7 @@
                 gap: 16px;                          /* Gap between items. Larger = items further apart. */
                 padding: 8px 18px;                  /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--head);            /* Background colour #1a2130 ■, from --head. */
-                border-top: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-top: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 font-size: 12px;                    /* Text size. Larger = bigger text. */
                 color: var(--muted);                /* Text colour #98a6be ■, from --muted. */
             } /* Closing block: footer */
@@ -897,12 +874,12 @@
                 flex-shrink: 0;  /* Never shrinks when space is tight. */
             } /* Closing block: box "badges" */
 
-            /* Badge. */
+            /* Text "prob badge". */
             .badge {
                 padding: 2px 8px;            /* Inner spacing (padding). Larger = more room between the content and the border. */
                 border-radius: 5px;          /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 font: 700 11px var(--mono);  /* Text font shorthand: weight 700, size 11px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
-            } /* Closing block: badge */
+            } /* Closing block: text "prob badge" */
 
             /* Ok. */
             .b-ok {
@@ -935,7 +912,7 @@
                 align-items: stretch;            /* How children are aligned on the cross axis (center, flex-start, stretch, ...). */
                 gap: 0;                          /* Gap between items. Larger = items further apart. */
                 min-width: 0;                    /* Width. Larger = wider, smaller = narrower. */
-                border: 1px solid var(--line);   /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);   /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 7px;              /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 overflow: hidden;                /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
                 transition: border-color 0.15s;  /* Makes the options section change smoothly (taking 0.15s) instead of jumping, for example when the hover style applies. */
@@ -952,7 +929,7 @@
                 align-items: center;                  /* How children are aligned on the cross axis (center, flex-start, stretch, ...). */
                 padding: 0 10px;                      /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--head);              /* Background colour #1a2130 ■, from --head. */
-                border-right: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border-right: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 white-space: nowrap;                  /* How spaces/line breaks are handled (pre = keep exactly, no wrapping). */
             } /* Closing block: options section */
 
@@ -1071,7 +1048,7 @@
                 gap: 9px;                       /* Gap between items. Larger = items further apart. */
                 height: 38px;                   /* Height. Larger = taller, smaller = shorter. */
                 padding: 0 12px 0 6px;          /* Inner spacing (padding). Larger = more room between the content and the border. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 9px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
             } /* Closing block: fchip */
@@ -1222,7 +1199,7 @@
                 height: 140px;                  /* Height. Larger = taller, smaller = shorter. */
                 border-radius: 7px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 cursor: crosshair;              /* Mouse pointer shape shown when hovering this element. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
             } /* Closing block: box "cp pk" (and 1 similar) */
 
             /* Box "cp pk" (and 2 similar). */
@@ -1231,7 +1208,7 @@
                 height: 14px;                   /* Height. Larger = taller, smaller = shorter. */
                 border-radius: 7px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 cursor: pointer;                /* Mouse pointer shape shown when hovering this element. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
             } /* Closing block: box "cp pk" (and 2 similar) */
 
             /* Box "cp pk" (and 1 similar). */
@@ -1294,7 +1271,7 @@
                 height: 28px;                   /* Height. Larger = taller, smaller = shorter. */
                 padding: 0 8px;                 /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 7px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 color: var(--text);             /* Text colour #e6edf5 ■, from --text. */
                 font: 12px var(--mono);         /* Text font shorthand: size 12px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
@@ -1306,7 +1283,7 @@
                 height: 28px;                   /* Height. Larger = taller, smaller = shorter. */
                 padding: 0 6px;                 /* Inner spacing (padding). Larger = more room between the content and the border. */
                 background: var(--bg);          /* Background colour #0e1219 ■, from --bg. */
-                border: 1px solid var(--line);  /* 1px solid border in #2b3446 ■, from --line. */
+                border: 1px solid var(--line);  /* 1px solid border in #3f485a ■, from --line. */
                 border-radius: 7px;             /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
                 color: var(--text);             /* Text colour #e6edf5 ■, from --text. */
                 font: 12px var(--mono);         /* Text font shorthand: size 12px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
@@ -1472,9 +1449,181 @@
                 background: var(--accent);  /* Background colour #38bdf8 ■, from --accent. */
             } /* Closing block: box "lang chip" (and 11 similar) (decorative style) */
 
-        </style>
-    </head>
+            /* Text "prob badge". */
+            .b-err {
+                background: var(--errbg);  /* Background colour #f87171 ■ at 16% opacity, from --errbg. */
+                color: var(--err);         /* Text colour #f87171 ■, from --err. */
+                cursor: pointer;           /* Mouse pointer shape shown when hovering this element. */
+            } /* Closing block: text "prob badge" */
+
+            /* Text "prob badge". */
+            #probBadge {
+                cursor: pointer;  /* Mouse pointer shape shown when hovering this element. */
+            } /* Closing block: text "prob badge" */
+
+            /* Typo. */
+            .b-typo {
+                background: rgba(56, 189, 248, 0.14);  /* Background colour #38bdf8 ■ at 14% opacity. */
+                color: var(--accent);                  /* Text colour #38bdf8 ■, from --accent. */
+            } /* Closing block: typo */
+
+            /* Pm t. */
+            #pmark .pm.t {
+                background: rgba(56, 189, 248, 0.12);  /* Background colour #38bdf8 ■ at 12% opacity. */
+                border-left-color: var(--accent);      /* Border left color: #38bdf8, from --accent. */
+            } /* Closing block: pm t */
+
+            /* Box "prob pop". */
+            #probPop .pitem.t b {
+                color: var(--accent);  /* Text colour #38bdf8 ■, from --accent. */
+            } /* Closing block: box "prob pop" */
+
+            /* Hover: Text "prob badge". */
+            .b-err:hover {
+                background: rgba(248, 113, 113, 0.30);  /* Background colour #f87171 ■ at 30% opacity. */
+            } /* Closing block: text "prob badge" (hover style) */
+
+            /* pmark. */
+            #pmark {
+                position: absolute;    /* Positioning mode (absolute/fixed/relative/sticky decide what top/left/right/bottom measure from). */
+                inset: 0;              /* inset 0 - spacing/offset (distance); bigger number = more space. */
+                overflow: hidden;      /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
+                pointer-events: none;  /* none = element ignores mouse/touch so clicks pass through to what is behind it. */
+                z-index: 0;            /* Stacking order. Higher numbers are drawn on top of lower ones. */
+            } /* Closing block: #pmark */
+
+            /* In. */
+            #pmark .in {
+                position: absolute;  /* Positioning mode (absolute/fixed/relative/sticky decide what top/left/right/bottom measure from). */
+                left: 0;             /* Offset from the left. Larger = pushed further from that edge. */
+                right: 0;            /* Offset from the right. Larger = pushed further from that edge. */
+                top: 0;              /* Offset from the top. Larger = pushed further from that edge. */
+            } /* Closing block: in */
+
+            /* Pm. */
+            #pmark .pm {
+                position: absolute;                 /* Positioning mode (absolute/fixed/relative/sticky decide what top/left/right/bottom measure from). */
+                left: 0;                            /* Offset from the left. Larger = pushed further from that edge. */
+                right: 0;                           /* Offset from the right. Larger = pushed further from that edge. */
+                background: var(--errbg);           /* Background colour #f87171 ■ at 16% opacity, from --errbg. */
+                border-left: 3px solid var(--err);  /* 3px solid border in #f87171 ■, from --err. */
+            } /* Closing block: pm */
+
+            /* Pm w. */
+            #pmark .pm.w {
+                background: var(--warnbg);       /* Background colour #fbbf24 ■ at 14% opacity, from --warnbg. */
+                border-left-color: var(--warn);  /* Border left color: #fbbf24, from --warn. */
+            } /* Closing block: pm w */
+
+            /* Pm pulse. */
+            #pmark .pm.pulse {
+                animation: pmPulse 0.8s ease 2;  /* Starts the "pmPulse" animation on the pm pulse: each cycle takes 0.8s. */
+            } /* Closing block: pm pulse */
+
+            /* Animation "pmPulse", used by the pm pulse (0.8s per cycle). */
+            @keyframes pmPulse {
+                0% {
+                    outline: 2px solid var(--err);  /* 2px solid outline in #f87171 ■, from --err. */
+                    outline-offset: -2px;           /* Outline offset: -2px. */
+                }
+
+                100% {
+                    outline: 2px solid transparent;  /* 2px solid outline in fully transparent. */
+                    outline-offset: -2px;            /* Outline offset: -2px. */
+                }
+            } /* Closing block: animation "pmPulse" */
+
+            /* Box "prob pop". */
+            #probPop {
+                position: fixed;                              /* Positioning mode (absolute/fixed/relative/sticky decide what top/left/right/bottom measure from). */
+                z-index: 45;                                  /* Stacking order. Higher numbers are drawn on top of lower ones. */
+                right: 14px;                                  /* Offset from the right. Larger = pushed further from that edge. */
+                bottom: 44px;                                 /* Offset from the bottom. Larger = pushed further from that edge. */
+                width: min(560px, calc(100vw - 28px));        /* Width. Larger = wider, smaller = narrower. */
+                max-height: 42vh;                             /* Height. Larger = taller, smaller = shorter. */
+                overflow: auto;                               /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
+                background: var(--panel);                     /* Background colour #151b26 ■, from --panel. */
+                border: 1px solid var(--line2);               /* 1px solid border in #3b475f ■, from --line2. */
+                border-radius: 12px;                          /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
+                box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);  /* Glow/shadow: shifted 0 sideways and 18px down, 50px of soft blur, colour #000000 ■ at 55% opacity. */
+                padding: 6px;                                 /* Inner spacing (padding). Larger = more room between the content and the border. */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop[hidden] {
+                display: none;  /* How the element is laid out (none = hidden, flex/grid = layout containers). */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop .ph {
+                padding: 6px 10px 8px;  /* Inner spacing (padding). Larger = more room between the content and the border. */
+                font-size: 13px;        /* Text size. Larger = bigger text. */
+                font-weight: 700;       /* Text weight: bold (700). */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop .ph span {
+                font-weight: 400;     /* Text weight: normal (400). */
+                color: var(--muted);  /* Text colour #98a6be ■, from --muted. */
+                margin-left: 8px;     /* Outer spacing (margin). Larger = more empty space around it. */
+                font-size: 12px;      /* Text size. Larger = bigger text. */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop .pitem {
+                display: grid;                    /* How the element is laid out (none = hidden, flex/grid = layout containers). */
+                grid-template-columns: 74px 1fr;  /* 2 grid columns: 74px 1fr. */
+                gap: 2px 10px;                    /* Gap between items. Larger = items further apart. */
+                padding: 7px 10px;                /* Inner spacing (padding). Larger = more room between the content and the border. */
+                border-radius: 7px;               /* Corner rounding. Larger = rounder corners, 50% turns a square into a circle. */
+                cursor: pointer;                  /* Mouse pointer shape shown when hovering this element. */
+                font-size: 12.5px;                /* Text size. Larger = bigger text. */
+            } /* Closing block: box "prob pop" */
+
+            /* Hover: Box "prob pop". */
+            #probPop .pitem:hover {
+                background: var(--tint);  /* Background colour #006464 ■ at 50% opacity, from --tint. */
+            } /* Closing block: box "prob pop" (hover style) */
+
+            /* Box "prob pop". */
+            #probPop .pitem b {
+                color: var(--err);         /* Text colour #f87171 ■, from --err. */
+                font-family: var(--mono);  /* Font used for text, tried left to right until one is available, from --mono. */
+                font-size: 12px;           /* Text size. Larger = bigger text. */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop .pitem.w b {
+                color: var(--warn);  /* Text colour #fbbf24 ■, from --warn. */
+            } /* Closing block: box "prob pop" */
+
+            /* Box "prob pop". */
+            #probPop .pfix {
+                grid-column: 2;                /* Grid column: 2. */
+                justify-self: start;           /* Justify self: start. */
+                height: 22px;                  /* Height. Larger = taller, smaller = shorter. */
+                padding: 0 9px;                /* Inner spacing (padding). Larger = more room between the content and the border. */
+                font: 600 11.5px var(--mono);  /* Text font shorthand: weight 600, size 11.5px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
+                color: var(--accent);          /* Text colour #38bdf8 ■, from --accent. */
+                border-color: var(--accent);   /* Border colour #38bdf8 ■, from --accent. */
+            } /* Closing block: box "prob pop" */
+
+            /* Icon "prob pop". */
+            #probPop .pitem i {
+                grid-column: 2;            /* Grid column: 2. */
+                font: 11.5px var(--mono);  /* Text font shorthand: size 11.5px, family Consolas,'JetBrains Mono','Fira Code', monospace, from --mono. */
+                color: var(--gtext);       /* Text colour #62708a ■, from --gtext. */
+                font-style: normal;        /* Font style: normal. */
+                white-space: pre;          /* How spaces/line breaks are handled (pre = keep exactly, no wrapping). */
+                overflow: hidden;          /* What happens to content that does not fit (hidden = clipped, auto/scroll = scrollbars). */
+                text-overflow: ellipsis;   /* Text overflow: ellipsis. */
+            } /* Closing block: icon "prob pop" */
+        </style>  <!-- Closing block: style -->
+    </head>       <!-- Closing block: head -->
+
     <body>
+        <!-- Box "prob pop". -->
+        <div id="probPop" hidden></div>
         <header class="topbar">
             <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 36 36"><rect x="1" y="1" width="34" height="34" rx="9" fill="#0b1220" stroke="#38bdf8" stroke-width="1.6"/><text x="8.5" y="25" text-anchor="middle" font-size="22" fill="#38bdf8">{</text><text x="27.5" y="25" text-anchor="middle" font-size="22" fill="#38bdf8">}</text><circle class="d1" cx="13.5" cy="19" r="1.9" fill="#6ee7b7"/><circle class="d2" cx="18" cy="19" r="1.9" fill="#6ee7b7"/><circle class="d3" cx="22.5" cy="19" r="1.9" fill="#6ee7b7"/></svg></div><div><div class="brand-name">Code Formatter & Annotator</div><div class="brand-sub">Analyzes uploaded code and applies template-matched text formatting and annotations</div></div></div>
             <div class="actions">
@@ -1494,15 +1643,15 @@
                 <button id="pvBtn" class="optbtn icon" title="Template" aria-label="Template" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                 <!-- Button "Annotate". -->
                 <button id="annotateBtn" class="primary">Annotate</button>
-            </div>
-        </header>
+            </div>  <!-- Closing block: box -->
+        </header>   <!-- Closing block: header -->
 
         <section class="options">
             <!-- Box "lang chip". -->
             <div class="sk3" id="langChip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>
-                </svg>
+                </svg>     <!-- Closing block: graphic -->
                 <span class="val">Auto-detect</span>
                 <i class="chev"></i>
                 <!-- Dropdown "lang select". -->
@@ -1513,7 +1662,7 @@
                     <option value="CSS">CSS</option>
                     <option value="JavaScript">JavaScript</option>
                     <option value="Python">Python</option>
-                </select>
+                </select>  <!-- Closing block: dropdown "lang select" -->
                 <div class="menu" role="listbox">
                     <div class="grp">Default</div>
                     <div class="opt sel" data-v="auto">Auto-detect</div>
@@ -1524,30 +1673,32 @@
                     <div class="opt" data-v="Python">Python</div>
                     <div class="grp">Markup</div>
                     <div class="opt" data-v="HTML (mixed HTML/CSS/JS)">HTML with CSS and JS</div>
-                </div>
-            </div>
+                </div>     <!-- Closing block: box -->
+            </div>         <!-- Closing block: box "lang chip" -->
 
             <!-- Box "existing chip". -->
             <div class="sk3" id="existingChip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
+                </svg>     <!-- Closing block: graphic -->
                 <span class="val">Replace all (including mine)</span>
                 <i class="chev"></i>
                 <!-- Dropdown "existing mode". -->
                 <select id="existingMode" data-save>
                     <option value="keep">Keep them, comment only new lines</option>
                     <option value="replace" selected>Replace all (including mine)</option>
-                </select>
+                </select>  <!-- Closing block: dropdown "existing mode" -->
                 <div class="menu" role="listbox">
                     <div class="opt" data-v="keep">Keep them, comment only new lines</div>
                     <div class="opt sel" data-v="replace">Replace all (including mine)</div>
-                </div>
-            </div>
+                </div>     <!-- Closing block: box -->
+            </div>         <!-- Closing block: box "existing chip" -->
 
+            <!-- Label "Look for common English…". -->
+            <label class="check" id="spellWrap" title="Look for common English misspellings and repeated words in comments, text and strings"><input type="checkbox" id="spellOn" checked /> Typo check</label>
             <!-- Box "file chip". -->
             <div id="fileChip"></div>
-        </section>
+        </section>  <!-- Closing block: section -->
 
         <div class="work">
             <!-- Box "editor". -->
@@ -1556,17 +1707,15 @@
                 <!-- Box "gutter". -->
                 <div class="gutter" id="gutter">1</div>
                 <div class="wrap"><pre id="hl" aria-hidden="true"></pre><textarea id="sourceCode" spellcheck="false" placeholder="Paste your Arduino, HTML, CSS, JS or Python code here, or drop a file onto this area..."></textarea></div>
-            </div>
+            </div>    <!-- Closing block: box "editor" -->
             <!-- Aside "Template". -->
             <aside class="pv" id="pv" hidden aria-label="Template">
                 <div class="pvhead"><b>Template</b><span id="pvNote">Edit this sample, then use Annotate and Format to apply its layout and commenting style to your file.</span><button id="tplReset" title="Rebuild the template from your file, discarding your edits">Reset</button></div>
                 <div class="tplwrap"><pre id="tplHl" aria-hidden="true"></pre><textarea id="tplText" spellcheck="false" aria-label="Template sample"></textarea></div>
-                <!-- Box "tpl sum". -->
-                <div class="tplsum" id="tplSum"></div>
-            </aside>
-        </div>
+            </aside>  <!-- Closing block: aside "Template" -->
+        </div>        <!-- Closing block: box -->
 
-        <footer><div id="statusText">Ready. Paste code, then press Annotate. Everything runs in this page, nothing is sent anywhere.</div><div id="badges"></div><div id="detectedLang">Language: Auto</div></footer>
+        <footer><div id="statusText">Ready. Paste code, then press Annotate. Everything runs in this page, nothing is sent anywhere.</div><span class="badge b-err" id="probBadge" role="button" tabindex="0" hidden></span><div id="badges"></div><div id="detectedLang">Language: Auto</div></footer>
 
         <!-- Box "cp pk". -->
         <div id="cpPk" hidden>
@@ -1574,7 +1723,7 @@
             <div class="bar hue"><i class="k"></i></div>
             <div class="bar alp"><i class="k"></i></div>
             <div class="prow"><div class="pvw"><i></i><i></i></div><input class="hex" maxlength="7" spellcheck="false" aria-label="Hex colour" /><input class="apc" type="number" min="0" max="100" aria-label="Opacity percent" />%</div>
-        </div>
+        </div>  <!-- Closing block: box "cp pk" -->
 
         <!-- Page script: isHashSyntax, detectLanguage, baseMode, computeContexts, scanLine and more. -->
         <script>
@@ -2200,6 +2349,18 @@
                             else if (ch === '}') { const o = bst.pop(); if (o !== undefined && codeCount - o.c >= 1 && /^\s*\}/.test(inf.code)) inf.closes = { line: o.k }; }
                         } // Closing block: for (const ch of stripStrings(inf.code))
                 }); // Closing block: block
+                const hst = [], VOIDT = /^(meta|link|br|hr|img|input|area|base|col|embed|source|track|wbr|!doctype)$/;
+                infos.forEach((inf, k) => {
+                        if (inf.ctx !== 'html' || inf.onlyComment) return;
+                        const re = /<(\/?)([A-Za-z][\w-]*)[^>]*?(\/?)(?:>|$)/g; let m;
+                        while ((m = re.exec(inf.code))) {
+                            const name = m[2].toLowerCase();
+                            if (m[1]) {
+                                let i = hst.length - 1; while (i >= 0 && hst[i].name !== name) i--;
+                                if (i >= 0) { if (/^\s*<\/[\w-]+\s*>\s*$/.test(inf.code)) inf.htmlClose = { line: hst[i].k, name }; hst.length = i; }
+                            } else if (!m[3] && !VOIDT.test(name)) hst.push({ name, k });  // Closing block: if (m[1])
+                        } // Closing block: while ((m = re.exec(inf.code)))
+                }); // Closing block: block
                 return ix;
             } // Closing block: buildIndex
 
@@ -2732,6 +2893,13 @@
             function explainLine(ix, k) {
                 const inf = ix.infos[k], c = inf.code.trim();
                 if (inf.closes) return explainClose(ix, inf);
+                if (inf.htmlClose) {
+                    const n = inf.htmlClose.name;
+                    if (/^(style|script)$/.test(n)) return 'Closing block: ' + n;
+                    const el = elementInfo(ix, inf.htmlClose.line, { first: true });
+                    return 'Closing block: ' + (el ? elementName(el) : n);
+                } // Closing block: if (inf.htmlClose)
+
                 if (inf.ctx === 'css') return explainCssCtx(ix, inf, c);
                 if (inf.ctx === 'js') return explainJsCtx(ix, inf, c, k);
                 if (inf.ctx === 'html') return explainHtmlCtx(ix, inf, c, k);
@@ -2742,6 +2910,7 @@
             function needsComment(inf, density, opts) {
                 if (inf.blank || inf.onlyComment || inf.hasComment || inf.unsafe || inf.cont || inf.ctx === 'raw') return false;
                 if (inf.closes) return !!(opts && opts.close);
+                if (inf.htmlClose) return !!(opts && opts.close);
                 if (inf.ctx === 'css') {
                     if (inf.role === 'open') return true;
                     if (inf.role === 'cont' || inf.role === 'brace' || inf.role === 'close' || inf.role === 'pending') return false;
@@ -2768,7 +2937,7 @@
                 return (inf.ctx === 'css' && inf.role === 'open' && inf.block && inf.block.kind !== 'stop') || !!inf.fn || (inf.ctx === 'js' && /^(?:\}\s*)?(?:else\s+if|if|while|for|switch)\b/.test(c)) || (inf.ctx === 'html' && /^<(style|script)\b/i.test(c));
             } // Closing block: isBlockLine
 
-            const DEFAULT_KINDS = { 'css-rule': { on: true, place: 'above' }, 'css-media': { on: true, place: 'above' }, 'css-decl': { on: true, place: 'end' }, 'css-var': { on: true, place: 'end' }, 'css-close': { on: true, place: 'end' }, 'html-el': { on: true, place: 'above' }, 'html-section': { on: true, place: 'above' }, 'js-func': { on: true, place: 'above' }, 'js-cond': { on: true, place: 'above' }, 'js-line': { on: true, place: 'end' }, 'js-close': { on: true, place: 'end' } };
+            const DEFAULT_KINDS = { 'css-rule': { on: true, place: 'above' }, 'css-media': { on: true, place: 'above' }, 'css-decl': { on: true, place: 'end' }, 'css-var': { on: true, place: 'end' }, 'css-close': { on: true, place: 'end' }, 'html-el': { on: true, place: 'above' }, 'html-section': { on: true, place: 'above' }, 'js-func': { on: true, place: 'above' }, 'js-cond': { on: true, place: 'above' }, 'js-line': { on: true, place: 'end' }, 'js-close': { on: true, place: 'end' }, 'html-close': { on: true, place: 'end' } };
 
             const DEFAULT_FMT = { indent: { style: 'spaces', size: 4, nest: true }, ws: { trim: true, blank: '1', edges: true, final: true }, brace: 'knr', sp: { comma: true, keyword: true, brace: true, colon: true, cmt: true }, css: { hex: 'lower', zero: true, split: true }, bgap: 1, align: { mode: 'aligned', gap: 2, cap: 100 } };
 
@@ -2782,7 +2951,11 @@
                     return null;
                 } // Closing block: if (inf.ctx === 'css')
 
-                if (inf.ctx === 'html') return /^<\s*(style|script)\b/i.test(inf.code.trim()) ? 'html-section' : 'html-el';
+                if (inf.ctx === 'html') {
+                    if (inf.htmlClose) return 'html-close';
+                    return /^<\s*(style|script)\b/i.test(inf.code.trim()) ? 'html-section' : 'html-el';
+                } // Closing block: if (inf.ctx === 'html')
+
                 if (inf.ctx === 'js') {
                     if (inf.closes) return 'js-close';
                     if (inf.fn) return 'js-func';
@@ -2869,6 +3042,15 @@
                 if (mb) setKind('css-media', mb.line);
                 setKind('html-el', find(/\bid\s*=\s*["']sampleButton["']/), () => nameOf(find(/\bid\s*=\s*["']sampleButton["']/)));
                 setKind('html-section', find(/^\s*<style\b/i));
+                { const hc = find(/^\s*<\/style\s*>/);
+                    if (hc >= 0) {
+                        seen['html-close'] = true; const k = pat.kinds['html-close']; let sl = slot(hc);
+                        if (!sl.place) { const mm = P[hc].line.match(/<\/style\s*>\s*(?:<!--|\/\*)\s*(.*?)\s*(?:-->|\*\/)\s*$/); if (mm) sl = { place: 'end', text: mm[1] }; }
+
+                        if (!sl.place) k.on = false;
+                        else { k.on = true; k.place = sl.place; const idx = sl.text.toLowerCase().indexOf('style'); if (idx >= 0) k.wrap = { pre: sl.text.slice(0, idx), post: sl.text.slice(idx + 5) }; }
+                    } }  // Closing block: block
+
                 if (fn) setKind('js-func', fn.line);
                 setKind('js-cond', find(/\bif\s*\(\s*sampleTotal\b/));
                 setKind('js-line', find(/getElementById\(\s*['"]sampleButton['"]|\bdelay\(500\)/));
@@ -2882,9 +3064,13 @@
                 if (hdr >= 0) { const c = P[hdr].code.trim(); if (!/\{$/.test(c)) { const nx = P.findIndex((p, i) => i > hdr && p.code.trim() !== ''); if (nx >= 0 && P[nx].code.trim() === '{') f.brace = 'allman'; } }
 
                 let run = 0, maxRun = 0; lines.forEach((l) => { if (l.trim() === '') { run++; maxRun = Math.max(maxRun, run); } else run = 0; });
-                let gapN = 0; if (rb) { let j = rb.end + 1; while (j < lines.length && lines[j].trim() === '') { gapN++; j++; } if (j >= lines.length) gapN = 1; }
+                const gapAt = (e) => { let g = 0, j = e + 1; while (j < lines.length && lines[j].trim() === '') { g++; j++; } if (j >= lines.length) return null; return /^\s*(\}|<\/)/.test(lines[j]) ? null : g; };
 
-                f.bgap = rb ? gapN : f.bgap; f.ws.blank = String(Math.max(maxRun, gapN));
+                const hcl = P.findIndex((p) => !p.onlyComment && /^\s*<\/style\s*>/.test(p.code));
+                const gFound = [rb ? rb.end : null, hcl >= 0 ? hcl : null, fn ? fn.end : null].filter((x) => x !== null).map(gapAt).find((x) => x !== null && x !== undefined);
+                const gapN = gFound === undefined ? (rb ? 1 : 0) : gFound;
+
+                if (gFound !== undefined || rb) f.bgap = gapN; f.ws.blank = String(Math.max(maxRun, gapN));
                 const codeLines = P.filter((p) => !p.onlyComment && p.code.trim()), ifL = find(/\bif\s*\(|\bif\(/);
                 f.sp.comma = !codeLines.some((p) => p.ctx !== 'html' && /,\S/.test(p.code));
                 if (di >= 0) f.sp.colon = /\bwidth\s*:\s+120px/.test(P[di].code);
@@ -2906,7 +3092,7 @@
                     else f.align = { mode: 'fixed', gap: common(tr.map((x) => gapOf(x.i))), cap: 100 };
                 } // Closing block: if (tr.length)
 
-                const K = pat.kinds, nm = { 'css-rule': 'CSS rule names', 'css-media': 'media queries', 'css-decl': 'CSS settings', 'css-var': 'CSS variables', 'css-close': 'CSS closing marks', 'html-el': 'HTML elements', 'html-section': 'style/script starts', 'js-func': 'functions', 'js-cond': 'conditions', 'js-line': 'code lines', 'js-close': 'code closing marks' };
+                const K = pat.kinds, nm = { 'css-rule': 'CSS rule names', 'css-media': 'media queries', 'css-decl': 'CSS settings', 'css-var': 'CSS variables', 'css-close': 'CSS closing marks', 'html-el': 'HTML elements', 'html-section': 'style/script starts', 'js-func': 'functions', 'js-cond': 'conditions', 'js-line': 'code lines', 'js-close': 'code closing marks', 'html-close': 'HTML closing tags' };
 
                 const where = (k) => (K[k].place === 'above' ? 'above' : 'end of line');
                 N.push('Indent: ' + (f.indent.style === 'tabs' ? 'tabs' : f.indent.size + ' spaces') + '. Braces: ' + (f.brace === 'allman' ? 'next line' : 'same line') + '. Blank lines between blocks: ' + (f.bgap || 0) + '.');
@@ -3023,7 +3209,7 @@
                             if (KD && KD[kd].wrap) { const w = KD[kd].wrap, nm = /close$/.test(kd) ? text.replace(/^Closing block:\s*/, '') : text.replace(/\.$/, ''); text = w.pre + nm + w.post; }
 
                             if (/^(Html|Head|Body|Meta|Box|Header|Section|Footer|Label|Text|Main|Nav|List|Link|Paragraph|Heading|Image|Table|Form|Script)\.$/.test(text)) return;
-                            got[k + 1] = { t: text, above: KD ? (!inf.closes && KD[kd].place === 'above') : !inf.closes && o.place !== 'end' && (o.place === 'above' || isBlockLine(inf) || text.length > 150 || (inf.ctx === 'html' && base[k].length > 100)) };
+                            got[k + 1] = { t: text, above: KD ? (!inf.closes && !inf.htmlClose && KD[kd].place === 'above') : !inf.closes && !inf.htmlClose && o.place !== 'end' && (o.place === 'above' || isBlockLine(inf) || text.length > 150 || (inf.ctx === 'html' && base[k].length > 100)) };
                         } catch (e) { errs++; }  // Closing block: try
                 }); // Closing block: block
                 let assembled = assemble(base, infos, got);
@@ -3265,7 +3451,9 @@
 
             function fmtBlockGap(lines, mode, n) {
                 const hash = mode === 'hash', cmtOnly = (l) => /^\s*(\/\*.*\*\/|\/\/.*|<!--.*-->)\s*$/.test(l) || (hash && /^\s*#/.test(l));
-                const endsBlock = (l) => /\}[\s;,)]*$/.test(l.replace(/\s*(\/\*.*?\*\/|\/\/.*|<!--.*?-->)\s*$/, ''));
+                const CLOSE_BLOCK = /<\/(?:style|script|head|body|header|footer|section|main|nav|aside|form|table|fieldset|dialog)\s*>\s*$/;
+                const endsBlock = (l) => { const x = l.replace(/\s*(\/\*.*?\*\/|\/\/.*|<!--.*?-->)\s*$/, ''); return /\}[\s;,)]*$/.test(x) || CLOSE_BLOCK.test(x); };
+
                 const out = [];
                 lines.forEach((l) => {
                         if (l.trim() === '') { out.push(l); return; }
@@ -3275,7 +3463,7 @@
                             let b = 0; while (b < out.length && out[out.length - 1 - b].trim() === '') b++;
                             const prev = out[out.length - 1 - b], pc = prev === undefined ? '' : prev.replace(/\s*(\/\*.*?\*\/|\/\/.*|<!--.*?-->)\s*$/, '');
                             const ind = (x) => x.match(/^\s*/)[0].length;
-                            if (prev !== undefined && !cmtOnly(prev) && (cmtOnly(l) ? endsBlock(prev) : /\}\s*;?$/.test(pc) && ind(l) <= ind(prev))) { out.length -= b; for (let k = 0; k < n; k++) out.push(''); }
+                            if (prev !== undefined && !cmtOnly(prev) && (cmtOnly(l) ? endsBlock(prev) : (/\}\s*;?$/.test(pc) || CLOSE_BLOCK.test(pc)) && ind(l) <= ind(prev))) { out.length -= b; for (let k = 0; k < n; k++) out.push(''); }
                         } // Closing block: if (cmtOnly(l) || plain)
 
                         out.push(l);
@@ -3297,6 +3485,259 @@
                 if (o.align) lines = alignComments(lines, mode, o.align);
                 return lines.join('\n');
             } // Closing block: formatCode
+
+            function openQuote(code, isJs) {
+                if (/\\\s*$/.test(code)) return null;
+                let i = 0;
+                while (i < code.length) {
+                    const c = code[i];
+                    if (c === '"' || c === "'" || c === '`') {
+                        let j = i + 1; while (j < code.length && code[j] !== c) { if (code[j] === '\\') j++; j++; }
+
+                        if (j >= code.length) return c === '`' ? null : c;
+                        i = j + 1; continue;
+                    } // Closing block: if (c === '"' || c === "'" || c === '`')
+
+                    if (isJs && c === '/') { const re = regexEnd(code, i); if (re > -1) { i = re; continue; } }
+
+                    i++;
+                } // Closing block: while (i < code.length)
+
+                return null;
+            } // Closing block: openQuote
+
+            const CSS_DESC = /^(src|unicode-range|font-display|syntax|inherits|initial-value|size-adjust|ascent-override|descent-override|line-gap-override|font-named-instance|base-palette|override-colors|system|symbols|suffix|prefix|range|pad|negative|fallback|additive-symbols|speak-as|navigation|orientation|min-zoom|max-zoom|user-zoom|viewport-fit)$/;
+            let CSS_PROPS = null;
+            function cssGuess(p) {
+                if (!CSS_PROPS) {
+                    const st = new Set();
+                    try { const cs = getComputedStyle(document.documentElement); for (let i = 0; i < cs.length; i++) st.add(cs[i]); } catch (e) {}
+
+                    for (const k in document.documentElement.style) if (isNaN(k) && k !== 'cssText' && k !== 'cssFloat') st.add(k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+                    CSS_PROPS = [...st].filter((x) => !/^-(webkit|moz|ms|o)-/.test(x));
+                } // Closing block: if (!CSS_PROPS)
+
+                const lev = (x, y) => {
+                    let prev2 = null, prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+                    for (let i = 1; i <= x.length; i++) {
+                        const cur = [i];
+                        for (let j = 1; j <= y.length; j++) {
+                            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+                            if (prev2 && i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+                        } // Closing block: for (let j = 1; j <= y.length; j++)
+
+                        prev2 = prev; prev = cur;
+                    } // Closing block: for (let i = 1; i <= x.length; i++)
+
+                    return prev[y.length];
+                }; // Closing block: lev
+
+                let best = null, bd = 99;
+                CSS_PROPS.forEach((q) => {
+                        if (Math.abs(q.length - p.length) > 2) return;
+                        const d = lev(p, q); if (d < bd) { bd = d; best = q; }
+                }); // Closing block: block
+                if (bd <= 2 && bd <= Math.max(1, Math.floor(p.length / 3))) return best;
+                const cut = p.lastIndexOf('-') + 1;
+                if (!cut) return null;
+                const pre = p.slice(0, cut), seg = p.slice(cut); best = null; bd = 99;
+                CSS_PROPS.forEach((q) => { if (q.startsWith(pre) && q.indexOf('-', cut) < 0) { const d = lev(seg, q.slice(cut)); if (d < bd) { bd = d; best = q; } } });
+                return bd <= Math.ceil(seg.length * 0.6) ? best : null;
+            } // Closing block: cssGuess
+
+            function posOk(t, u) {
+                let i = 0; while (i < t.length && i < u.length && t[i] === u[i]) i++;
+                return !(i === Math.min(t.length, u.length) || (t.length === u.length && i === t.length - 1));
+            } // Closing block: posOk
+
+            function d1(a, b) {
+                if (a === b || Math.abs(a.length - b.length) > 1) return false;
+                let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+                if (a.length === b.length) {
+                    if (/\d/.test(a[i]) && /\d/.test(b[i])) return false;
+                    return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+                } // Closing block: if (a.length === b.length)
+
+                return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+            } // Closing block: d1
+
+            function findProblems(text, syntax, opts) {
+                const mode = baseMode(syntax), wantTypos = !opts || opts.typos !== false;
+                if (mode === 'hash') return [];
+                const lines = text.split('\n'), ctxs = computeContexts(lines, mode), st = { block: null, tpl: false }, out = [];
+                const OPEN = { '{': '}', '(': ')', '[': ']' }, CLOSE = { '}': '{', ')': '(', ']': '[' };
+
+                const VOIDT = /^(meta|link|br|hr|img|input|area|base|col|embed|source|track|wbr)$/, OPT = /^(p|li|dt|dd|option|tr|td|th|thead|tbody|tfoot|colgroup)$/;
+                const ids = new Map(), idRefs = [], jsIds = new Set(), varDefs = new Set(), varUses = [], openAt = [], depthBefore = [];
+                const tokN = new Map(), lowTok = new Set(), allN = new Map(), keyN = new Map(), keyLine = new Map();
+                const useDollar = /\$\s*=\s*\([^)]*\)\s*=>\s*document\.getElementById/.test(text);
+                let stk = [], stkCtx = null, cb = '', cbk = -1, par = 0; const tags = [];
+                const flush = () => { stk.forEach((o) => out.push({ k: o.k, kind: 'error', msg: 'This "' + o.c + '" is never closed' })); stk = []; cb = ''; cbk = -1; par = 0; };
+
+                const chkDecl = (t, kk) => {
+                    const u = t.replace(/\([^()]*\)/g, '()');
+                    if (/^-{0,2}[A-Za-z][\w-]*\s*:\s*\S[^;]*?\s-{0,2}[A-Za-z][\w-]*\s*:\s*\S/.test(u)) out.push({ k: kk, kind: 'error', msg: 'Missing ";" after "' + t.replace(/\s+/g, ' ').slice(0, 36) + '..."' });
+                }; // Closing block: chkDecl
+
+                lines.forEach((line, k) => {
+                        const ctx = ctxs[k], was = st.tpl, r = scanLine(line, ctx, st);
+                        openAt[k] = !!st.block || st.tpl;
+                        if (ctx !== stkCtx) { flush(); stkCtx = ctx; }
+
+                        depthBefore[k] = stk.length;
+                        if (wantTypos) (line.match(/(?<![\\\w$-])(?:--)?[A-Za-z_][\w-]*/g) || []).forEach((t) => { t = t.replace(/-+$/, ''); if (t.length >= 2) allN.set(t, (allN.get(t) || 0) + 1); if (t.length < 3) return; lowTok.add(t.toLowerCase()); if (t.length < 6) return; const e = tokN.get(t); if (e) e.n++; else tokN.set(t, { n: 1, k }); });
+                        if (wantTypos) { const kre = /(?<![\w$.\\-])((?:--)?[A-Za-z_][\w-]*)\s*:(?!:)/g; let km; while ((km = kre.exec(line))) { const t = km[1].replace(/-+$/, ''); if (t.length < 2 || /^(https?|data|file|ftp|case|default|javascript)$/.test(t)) continue; const e = keyN.get(t); if (e) e.n++; else keyN.set(t, { n: 1, k }); (keyLine.get(k) || keyLine.set(k, new Set()).get(k)).add(t); } }
+
+                        (r.code.match(/(--[\w-]+)\s*:/g) || []).forEach((d) => varDefs.add(d.replace(/\s*:$/, '')));
+                        if (ctx === 'html') {
+                            if ((r.code.match(/"/g) || []).length % 2) out.push({ k, kind: 'warn', msg: 'Odd number of " on this line: a closing quote may be missing' });
+                            let im; const idRe = /(?:^|[\s"'])id\s*=\s*["']([^"']+)["']/g;
+                            while ((im = idRe.exec(r.code))) { if (ids.has(im[1])) out.push({ k, kind: 'error', msg: 'Duplicate id "' + im[1] + '": first used on line ' + (ids.get(im[1]) + 1) }); else ids.set(im[1], k); }
+
+                            const re = /<(\/?)([A-Za-z][\w-]*)[^>]*?(\/?)(?:>|$)/g; let m;
+                            while ((m = re.exec(r.code))) {
+                                const name = m[2].toLowerCase();
+                                if (m[1]) {
+                                    if (OPT.test(name) || VOIDT.test(name)) continue;
+                                    let i = tags.length - 1; while (i >= 0 && tags[i].name !== name) i--;
+                                    if (i < 0) out.push({ k, kind: 'warn', msg: 'Extra </' + name + '> with no matching <' + name + '>' });
+                                    else { for (let j = tags.length - 1; j > i; j--) out.push({ k: tags[j].k, kind: 'warn', msg: '<' + tags[j].name + '> is never closed' }); tags.length = i; }
+                                } else if (!m[3] && !VOIDT.test(name) && !OPT.test(name)) tags.push({ name, k });  // Closing block: if (m[1])
+                            } // Closing block: while ((m = re.exec(r.code)))
+
+                            return;
+                        } // Closing block: if (ctx === 'html')
+
+                        let code = r.code;
+                        if (was) { const i = code.indexOf('`'); if (i < 0) return; code = code.slice(i + 1); }
+                        else {
+                            const oq = openQuote(code, ctx === 'js');
+                            if (oq) out.push({ k, kind: 'error', msg: 'The quote ' + oq + ' is never closed on this line' });
+                        } // Closing block: else
+
+                        if (ctx === 'js') {
+                            let m;
+                            const re1 = /getElementById\(\s*['"]([^'"]+)['"]\s*\)/g; while ((m = re1.exec(code))) idRefs.push({ id: m[1], k });
+                            if (useDollar) { const re2 = /(?<![\w$.])\$\(\s*['"]([^'"]+)['"]\s*\)/g; while ((m = re2.exec(code))) idRefs.push({ id: m[1], k }); }
+
+                            const re3 = /\bid\s*=\s*\\?["']([\w-]+)/g; while ((m = re3.exec(code))) jsIds.add(m[1]);
+                            const re4 = /\.id\s*=\s*['"]([\w-]+)['"]/g; while ((m = re4.exec(code))) jsIds.add(m[1]);
+                            const re5 = /['"`](--[\w-]+)['"`]/g; while ((m = re5.exec(code))) varDefs.add(m[1]);
+                        } // Closing block: if (ctx === 'js')
+
+                        code = ctx === 'css' ? code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""') : stripStrings(code);
+                        if (ctx === 'css') {
+                            let m; const vre = /var\(\s*(--[\w-]+)\s*(,?)/g;
+                            while ((m = vre.exec(code))) if (!m[2]) varUses.push({ name: m[1], k });
+                            if (wantTypos && window.CSS && CSS.supports) {
+                                const pre = /(?:^|[{;])\s*(-{0,2}[a-z][\w-]*)\s*:(?!:)([^;{}]*)(?=[;}])/gi; let pm;
+                                while ((pm = pre.exec(code))) {
+                                    const pn = pm[1].toLowerCase();
+                                    if (!(stk.length || pm[0][0] === '{') || pn.startsWith('--') || /^-(moz|ms|o|apple|khtml)-/.test(pn) || CSS_DESC.test(pn)) continue;
+                                    if (CSS.supports(pn, 'inherit')) {
+                                        const pv = pm[2].replace(/!\s*important\s*$/i, '').trim();
+                                        if (pv && !/^[\w-]+\(\s*$/.test(pv) && !CSS.supports(pn, pv)) out.push({ k, kind: 'warn', msg: 'Invalid value for "' + pm[1] + '": "' + pv.slice(0, 40) + '"' });
+                                        continue;
+                                    } // Closing block: if (CSS.supports(pn, 'inherit'))
+
+                                    const sg = cssGuess(pn);
+                                    out.push({ k, kind: sg ? 'error' : 'warn', msg: 'Unknown CSS property "' + pm[1] + '"' + (sg ? '. Did you mean "' + sg + '"?' : ''), fix: sg ? { from: pm[1], to: sg } : null });
+                                } // Closing block: while ((pm = pre.exec(code)))
+                            } // Closing block: if (wantTypos && window.CSS && CSS.suppo
+
+                            cb += ' ';
+                        } // Closing block: if (ctx === 'css')
+
+                        for (const ch of code) {
+                            if (ctx === 'css') {
+                                if (ch === '(') par++;
+                                else if (ch === ')') par = Math.max(0, par - 1);
+                                else if (par === 0 && ch === '{') {
+                                    const t = cb.trim();
+                                    if (t && (/^[,;>~+)\]=]/.test(t) || /^:\s/.test(t))) out.push({ k: cbk, kind: 'error', msg: 'Unexpected "' + t[0] + '" before this rule' });
+                                    cb = ''; cbk = -1;
+                                } else if (par === 0 && ch === '}') { if (stk.length && cb.trim()) chkDecl(cb.trim(), cbk); cb = ''; cbk = -1; }  // Closing block: else if (par === 0 && ch === '{')
+                                else if (par === 0 && ch === ';') {
+                                    const t = cb.trim();
+                                    if (!t) out.push({ k, kind: stk.length ? 'warn' : 'error', msg: 'Extra ";" with nothing before it' });
+                                    else if (!stk.length && t[0] !== '@') out.push({ k: cbk, kind: 'error', msg: 'Setting "' + t.slice(0, 30) + '" is outside any rule' });
+                                    else if (stk.length) chkDecl(t, cbk);
+                                    cb = ''; cbk = -1;
+                                } // Closing block: else if (par === 0 && ch === ';')
+
+                                if (par > 0 || !/[{};]/.test(ch)) { cb += ch; if (cbk < 0 && /\S/.test(ch)) cbk = k; }
+                            } // Closing block: if (ctx === 'css')
+
+                            if (ch === '{' || (ctx === 'js' && (ch === '(' || ch === '['))) stk.push({ c: ch, k });
+                            else if (ch === '}' || (ctx === 'js' && (ch === ')' || ch === ']'))) {
+                                const top = stk[stk.length - 1];
+                                if (!top) out.push({ k, kind: 'error', msg: 'Extra "' + ch + '" with no matching "' + CLOSE[ch] + '"' });
+                                else {
+                                    if (top.c !== CLOSE[ch]) out.push({ k, kind: 'error', msg: 'This "' + ch + '" does not fit: the "' + top.c + '" from line ' + (top.k + 1) + ' needs "' + OPEN[top.c] + '"' });
+                                    stk.pop();
+                                } // Closing block: else
+                            } // Closing block: else if (ch === '}' || (ctx === 'js' &&
+                        } // Closing block: for (const ch of code)
+                }); // Closing block: block
+                flush();
+                tags.forEach((t) => out.push({ k: t.k, kind: 'warn', msg: '<' + t.name + '> is never closed' }));
+                if (mode === 'html-mixed' && ids.size) idRefs.forEach((x) => { if (!ids.has(x.id) && !jsIds.has(x.id)) out.push({ k: x.k, kind: 'warn', msg: 'No element with id "' + x.id + '" in this file' }); });
+                if (mode === 'css' || mode === 'html-mixed') varUses.forEach((x) => { if (!varDefs.has(x.name)) out.push({ k: x.k, kind: 'warn', msg: 'Variable ' + x.name + ' is used but never defined' }); });
+                const blocks = [];
+                if (mode === 'js' && !/Arduino|C\+\+/i.test(syntax)) blocks.push([0, lines.length - 1]);
+                else if (mode === 'html-mixed') { let s0 = -1; lines.forEach((_, k) => { if (ctxs[k] === 'js') { if (s0 < 0) s0 = k; } else if (s0 >= 0) { blocks.push([s0, k - 1]); s0 = -1; } }); if (s0 >= 0) blocks.push([s0, lines.length - 1]); }
+
+                blocks.forEach(([s, e]) => {
+                        if (mode === 'html-mixed') { let o = s - 1; while (o >= 0 && !/<script/i.test(lines[o])) o--; const tg = o >= 0 ? lines[o] : ''; if (/\bsrc\s*=/i.test(tg) || /type\s*=\s*["'](?!text\/javascript)/i.test(tg)) return; }
+
+                        if (out.some((p) => p.kind === 'error' && p.k >= s && p.k <= e && ctxs[p.k] === 'js')) return;
+                        const INCOMPLETE = /end of input|unterminated|missing \)|missing \//i;
+                        const msgAt = (n) => { if (n < e - s + 1 && (openAt[s + n - 1] || depthBefore[s + n] !== 0)) return null; try { new Function(lines.slice(s, s + n).join('\n')); return null; } catch (err) { return INCOMPLETE.test(err.message) ? null : err.message; } };
+
+                        const total = e - s + 1;
+                        try { new Function(lines.slice(s, e + 1).join('\n')); return; } catch (err) {
+                            if (msgAt(total) === null) { out.push({ k: s, kind: 'error', msg: 'JavaScript syntax error: ' + err.message }); return; }
+
+                            let lo = 1, hi = total; while (lo < hi) { const mid = (lo + hi) >> 1; if (msgAt(mid) !== null) hi = mid; else lo = mid + 1; }
+
+                            const em = msgAt(lo), tm = em.match(/Unexpected (?:token|identifier) '(.+)'/); let at = s + lo - 1;
+                            if (tm) for (let j = at; j >= s; j--) if (lines[j].includes(tm[1])) { at = j; break; }
+
+                            out.push({ k: at, kind: 'error', msg: 'JavaScript syntax error near here: ' + em });
+                        } // Closing block: try
+                }); // Closing block: block
+                if (wantTypos) {
+                    const all = [...tokN.entries()], byLen = Object.create(null);
+                    all.forEach((e) => { (byLen[e[0].length] = byLen[e[0].length] || []).push(e); });
+                    all.forEach(([t, v]) => {
+                            if (v.n !== 1 || varDefs.has(t)) return;
+                            const stem = t.toLowerCase().replace(/(ing|est|er|ed|ly|es|s)$/, ''); if (stem !== t.toLowerCase() && lowTok.has(stem)) return;
+                            let best = null;
+                            for (let L = t.length - 1; L <= t.length + 1; L++) (byLen[L] || []).forEach(([u, w]) => {
+                                    if (w.n < 3 || t.toLowerCase() === u.toLowerCase() || t.replace(/-/g, '') === u.replace(/-/g, '') || !d1(t, u) || varDefs.has(u) && t.startsWith('--') && varDefs.has(t)) return;
+                                    if (!posOk(t, u)) return;
+                                    if (!best || w.n > best[1].n) best = [u, w];
+                            }); // Closing block: for (let L = t.length - 1; L <= t.length
+                            if (best && !out.some((p) => p.k === v.k && p.msg.indexOf('"' + t + '"') >= 0)) out.push({ k: v.k, kind: 'typo', msg: 'Possible typo "' + t + '": "' + best[0] + '" is used ' + best[1].n + ' times. Did you mean that?', fix: { from: t, to: best[0] } });
+                    }); // Closing block: block
+                } // Closing block: if (wantTypos)
+
+                if (wantTypos) {
+                    const kall = [...keyN.entries()];
+                    kall.forEach(([t, v]) => {
+                            if (v.n !== 1 || allN.get(t) !== 1 || varDefs.has(t)) return;
+                            if ([...keyLine.get(v.k)].filter((x) => x !== t && keyN.get(x).n === 1).length >= 2) return;
+                            let best = null;
+                            kall.forEach(([u, w]) => {
+                                    if (w.n < 3 || Math.abs(u.length - t.length) > 1 || t.toLowerCase() === u.toLowerCase() || !d1(t, u) || !posOk(t, u)) return;
+                                    if (!best || w.n > best[1].n) best = [u, w];
+                            }); // Closing block: block
+                            if (best && !out.some((p) => p.k === v.k && p.msg.indexOf('"' + t + '"') >= 0)) out.push({ k: v.k, kind: 'typo', msg: 'Possible typo "' + t + '": "' + best[0] + '" is used ' + best[1].n + ' times before ":". Did you mean that?', fix: { from: t, to: best[0], colon: true } });
+                    }); // Closing block: block
+                } // Closing block: if (wantTypos)
+
+                return out.sort((a, b) => a.k - b.k).map((p) => Object.assign(p, { snip: (lines[p.k] || '').trim().slice(0, 90) }));
+            } // Closing block: findProblems
 
             const $ = (id) => document.getElementById(id);
             const sourceCode = $('sourceCode'), hl = $('hl'), gutter = $('gutter'), statusText = $('statusText'), badges = $('badges');
@@ -3575,6 +4016,7 @@
                 const same = codeKey(code, syntax) === codeKey(res.text, syntax), n = res.count, missed = res.missed;
                 setBadges((same ? '<span class="badge b-ok" title="Only comments were added">CODE INTACT</span>' : '<span class="badge b-warn" title="Code outside comments differs from before">CHECK DIFF</span>') + (missed.length ? '<span class="badge b-warn" title="Lines with no matching rule: ' + missed.slice(0, 40).join(', ') + '">' + missed.length + ' SKIPPED</span>' : '') + (res.errs ? '<span class="badge b-warn">' + res.errs + ' ERRORS</span>' : ''));
                 statusText.textContent = '[' + syntax + '] ' + n + ' comment' + (n === 1 ? '' : 's') + ' added' + (n === 0 ? ' (try Detail: Every line, or untick Keep existing comments)' : '') + (missed.length ? '; ' + missed.length + ' line(s) had nothing meaningful to say (' + missed.slice(0, 10).join(', ') + (missed.length > 10 ? '...' : '') + ')' : '') + '. Undo restores your original.';
+                runProblems(true);
             } // Closing block: annotate
 
             function fmtOpts() { return fmtFromPattern(curPat ? curPat.fmt : DEFAULT_FMT); }
@@ -3592,9 +4034,10 @@
                 sourceCode.value = after; refreshEditor();
                 setBadges('');
                 statusText.textContent = 'Formatted with: ' + Object.keys(o).map((k) => ({ indent: 'indentation', ws: 'whitespace', brace: 'braces', sp: 'spacing', css: 'CSS values', bgap: 'block comment spacing', align: 'comment spacing' }[k])).join(', ') + '. Undo restores the previous text.';
+                runProblems(true);
             } // Closing block: formatNow
 
-            const tplText = $('tplText'), tplSum = $('tplSum'), tplHl = $('tplHl');
+            const tplText = $('tplText'), tplHl = $('tplHl');
             function renderTplHL() {
                 tplHl.innerHTML = buildHL(tplText.value, tplSyntax || currentSyntax());
                 tplHl.scrollTop = tplText.scrollTop; tplHl.scrollLeft = tplText.scrollLeft;
@@ -3606,15 +4049,12 @@
             const TPL_MARK = { vars: /--sample-color/, oneline: /\.sample-tag/, media: /@media/, anim: /sample-pulse/, html: /sampleButton/, func: /sampleFunction/, enum: /SampleState/, rule: /\.sample-box/ };
 
             const tplNeeds = (text, has) => Object.keys(has).some((k) => has[k] && TPL_MARK[k] && !TPL_MARK[k].test(text));
-            function tplSummary() {
-                tplSum.innerHTML = curPat ? '<b>What Annotate and Format will do</b><ul>' + curPat.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul><div style="margin-top:6px">Delete a comment to stop that kind of comment. Move it to change where it goes. Keep the sample name in a changed comment so the new wording is reused.</div>' : '';
-            } // Closing block: tplSummary
 
-            function tplRead() { if (!tplText.value.trim()) { curPat = null; tplSummary(); return; } try { curPat = inferPattern(tplText.value, tplSyntax || currentSyntax()); } catch (e) { console.error(e); } tplSummary(); }
+            function tplRead() { if (!tplText.value.trim()) { curPat = null; return; } try { curPat = inferPattern(tplText.value, tplSyntax || currentSyntax()); } catch (e) { console.error(e); } }
 
             function tplLoad(force) {
                 const syn = currentSyntax(), code = sourceCode.value.replace(/\r\n/g, '\n'); tplSyntax = syn;
-                if (baseMode(syn) === 'hash') { tplText.value = ''; renderTplHL(); tplText.placeholder = 'Templates are not available for this language yet. The default style is used.'; curPat = null; tplSummary(); return; }
+                if (baseMode(syn) === 'hash') { tplText.value = ''; renderTplHL(); tplText.placeholder = 'Templates are not available for this language yet. The default style is used.'; curPat = null; return; }
 
                 const has = code.trim() && code.length < 400000 ? templateHas(code, syn) : tplEmptyHas(syn);
                 let text = null;
@@ -3681,7 +4121,7 @@
                 const dot = file.name.lastIndexOf('.');
                 currentFileName = dot > 0 ? file.name.slice(0, dot) + '_annotated' + file.name.slice(dot) : file.name + '_annotated.txt';
                 const r = new FileReader();
-                r.onload = (e) => { pushUndo(); loadedName = file.name; fileEol = /\r\n/.test(e.target.result) ? '\r\n' : '\n'; langSelect.value = 'auto'; sourceCode.value = e.target.result; setBadges(''); refreshEditor(); renderChip(true); statusText.textContent = 'Loaded "' + file.name + '" (' + file.size + ' bytes).'; flash($('loadBtn'), 'Loaded ✓'); };
+                r.onload = (e) => { pushUndo(); loadedName = file.name; fileEol = /\r\n/.test(e.target.result) ? '\r\n' : '\n'; langSelect.value = 'auto'; sourceCode.value = e.target.result; setBadges(''); refreshEditor(); renderChip(true); statusText.textContent = 'Loaded "' + file.name + '" (' + file.size + ' bytes).'; flash($('loadBtn'), 'Loaded ✓'); runProblems(true); };
 
                 r.onerror = () => { flash($('loadBtn'), 'Failed', 'bad'); statusText.textContent = 'Could not read "' + file.name + '".'; };
 
@@ -3876,6 +4316,82 @@
                     }); // Closing block: block
             })();  // Closing block: block
 
+            let problems = [], probTimer = 0;
+            const probBadge = $('probBadge'), probPop = $('probPop'), pmark = document.createElement('div');
+            pmark.id = 'pmark'; pmark.innerHTML = '<div class="in"></div>'; hl.parentNode.insertBefore(pmark, hl);
+            const lineH = () => parseFloat(getComputedStyle(sourceCode).lineHeight) || 20.15;
+            function syncMarks() { pmark.firstChild.style.transform = 'translateY(' + (-sourceCode.scrollTop) + 'px)'; }
+
+            function renderMarks() {
+                const lh = lineH();
+                pmark.firstChild.innerHTML = problems.map((p) => '<div class="pm' + (p.kind === 'warn' ? ' w' : p.kind === 'typo' ? ' t' : '') + '" data-k="' + p.k + '" style="top:' + (12 + p.k * lh) + 'px;height:' + lh + 'px"></div>').join('');
+                syncMarks();
+            } // Closing block: renderMarks
+
+            function renderProbList() {
+                const n = problems.length;
+                probPop.innerHTML = '<div class="ph">' + countText() + '<span>Click one to jump to its line. Esc closes this list.</span></div>' + problems.slice(0, 200).map((p, i) => '<div class="pitem' + (p.kind === 'warn' ? ' w' : p.kind === 'typo' ? ' t' : '') + '" data-k="' + p.k + '"><b>Line ' + (p.k + 1) + '</b><span>' + esc(p.msg) + '</span><i>' + esc(p.snip) + '</i>' + (p.fix ? '<button class="pfix" data-i="' + i + '" title="Replace it on this line">Fix: ' + esc(p.fix.from) + ' \u2192 ' + esc(p.fix.to) + '</button>' : '') + '</div>').join('') + (n > 200 ? '<div class="ph"><span>' + (n - 200) + ' more not shown</span></div>' : '');
+            } // Closing block: renderProbList
+
+            // Function "goToLine": changes how page elements look, looks up page elements.
+            function goToLine(k) {
+                const lines = sourceCode.value.split('\n'); k = Math.max(0, Math.min(k, lines.length - 1));
+                let start = 0; for (let i = 0; i < k; i++) start += lines[i].length + 1;
+                const lh = lineH();
+                sourceCode.focus({ preventScroll: true });
+                sourceCode.setSelectionRange(start, start + lines[k].length);
+                sourceCode.scrollTop = Math.max(0, 12 + k * lh - sourceCode.clientHeight / 2 + lh / 2); sourceCode.scrollLeft = 0;
+                const el = pmark.querySelector('.pm[data-k="' + k + '"]');
+                if (el) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+            } // Closing block: goToLine
+
+            function applyFix(i) {
+                const p = problems[i]; if (!p || !p.fix) return;
+                const lines = sourceCode.value.split('\n'), old = lines[p.k] || '';
+                const re = new RegExp('(^|[^\\w-])' + escRe(p.fix.from) + '(?![\\w-])' + (p.fix.colon ? '(?=\\s*:)' : '')), m = re.exec(old);
+                if (!m) { statusText.textContent = 'Could not find "' + p.fix.from + '" on line ' + (p.k + 1) + ' (the text changed). Nothing was replaced.'; runProblems(false); return; }
+
+                const at = m.index + m[1].length, nw = old.slice(0, at) + p.fix.to + old.slice(at + p.fix.from.length);
+                let start = 0; for (let j = 0; j < p.k; j++) start += lines[j].length + 1;
+                pushUndo(); sourceCode.setRangeText(nw, start, start + old.length, 'preserve');
+                refreshEditor(); runProblems(false);
+                statusText.textContent = 'Line ' + (p.k + 1) + ': replaced "' + p.fix.from + '" with "' + p.fix.to + '". Undo reverts it.';
+            } // Closing block: applyFix
+
+            function countText() {
+                const t = problems.filter((p) => p.kind === 'typo').length, n = problems.length - t;
+                return [n ? n + (n === 1 ? ' problem' : ' problems') : '', t ? t + (t === 1 ? ' typo' : ' typos') : ''].filter(Boolean).join(', ') || 'No problems';
+            } // Closing block: countText
+
+            function runProblems(jump) {
+                const text = sourceCode.value.replace(/\r\n/g, '\n');
+                try { problems = text.trim() ? findProblems(text, currentSyntax(), { typos: $('spellOn').checked }) : []; } catch (e) { console.error(e); problems = []; }
+
+                const n = problems.length, hasErr = problems.some((p) => p.kind === 'error'), hasWarn = problems.some((p) => p.kind === 'warn');
+                probBadge.hidden = !n; probBadge.textContent = countText().toUpperCase();
+                probBadge.className = 'badge ' + (hasErr ? 'b-err' : hasWarn ? 'b-warn' : 'b-typo');
+                probBadge.title = n ? 'Click for the list' : '';
+                renderMarks(); renderProbList();
+                if (!n) probPop.hidden = true;
+                if (jump && n) {
+                    const p0 = problems.find((p) => p.kind === 'error') || problems.find((p) => p.kind === 'warn') || problems[0], more = n - 1;
+                    goToLine(p0.k);
+                    statusText.textContent = '\u26a0 Line ' + (p0.k + 1) + ': ' + p0.msg + '. ' + (more ? 'Plus ' + more + ' more (click the badge in the footer for the list).' : 'Click the badge in the footer for details.') + '   |   ' + statusText.textContent;
+                } // Closing block: if (jump && n)
+            } // Closing block: runProblems
+
+            function scheduleProblems() { clearTimeout(probTimer); probTimer = setTimeout(() => runProblems(false), 300); }
+
+            sourceCode.addEventListener('scroll', syncMarks);
+            sourceCode.addEventListener('input', scheduleProblems);
+            undoBtn.addEventListener('click', scheduleProblems);
+            probBadge.addEventListener('click', () => { probPop.hidden = !probPop.hidden; });
+            $('spellOn').addEventListener('change', () => runProblems(false));
+            probBadge.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); probPop.hidden = !probPop.hidden; } });
+            probPop.addEventListener('click', (e) => { const fx = e.target.closest('.pfix'); if (fx) { applyFix(+fx.dataset.i); return; } const it = e.target.closest('.pitem'); if (it) goToLine(+it.dataset.k); });
+            document.addEventListener('pointerdown', (e) => { if (!probPop.hidden && !probPop.contains(e.target) && e.target !== probBadge) probPop.hidden = true; });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !probPop.hidden) probPop.hidden = true; });
+
             renderChip();
             refreshEditor();
 
@@ -3937,6 +4453,6 @@
                             }); // Closing block: block
                     }); // Closing block: block
             })();  // Closing block: block
-        </script>
-    </body>
-</html>
+        </script>  <!-- Closing block: script -->
+    </body>        <!-- Closing block: body -->
+</html>            <!-- Closing block: html -->
