@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Arduino Multi-File Sketch Editor &amp; AVR Companion</title>
+<style>
+  :root {
+    --bg-root: #090b0d;
+    --bg-panel: #111519;
+    --bg-header: #171c22;
+    --bg-hover: #212933;
+    --bg-active: #273240;
+    --border: #3d4856;
+    --text-main: #f4f7fa;
+    --text-muted: #b0bac7;
+    --accent: #00b8c2;
+    --accent-hover: #29e3ed;
+    --warn: #ffd166;
+    --err: #ff6b7a;
+    --ok: #7be889;
+    --kw-type: #5ce1f2;
+    --kw-ctrl: #e28cff;
+    --kw-ard: #ffd166;
+    --kw-num: #ff9f5a;
+    --kw-str: #7be889;
+    --kw-cmt: #8694a8;
+    --kw-pre: #ff6b7a;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg-root);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    font-size: 13px;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .toolbar {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .toolbar::-webkit-scrollbar { height: 5px; }
+  .toolbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .brand {
+    font-weight: 700;
+    color: var(--accent-hover);
+    margin-right: 4px;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button, select, input[type="text"], input[type="number"], textarea.err-input {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 12px;
+    transition: background 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  button, select {
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: #67778c;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: #007f87;
+    border-color: var(--accent-hover);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) {
+    background: var(--accent);
+  }
+  button.danger {
+    border-color: var(--err);
+    color: var(--err);
+  }
+  .spacer { flex: 1; min-width: 8px; }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    flex-shrink: 0;
+  }
+  .badge.ok { border-color: var(--ok); color: var(--ok); }
+  .badge.warn { border-color: var(--warn); color: var(--warn); }
+
+  .editbar {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .editbar::-webkit-scrollbar { height: 4px; }
+  .editbar::-webkit-scrollbar-thumb { background: var(--border); }
+  .editbar input[type="text"] {
+    width: 150px;
+    padding: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: text;
+  }
+  .find-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 0 4px;
+  }
+
+  .workspace {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    position: relative;
+  }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+    z-index: 20;
+  }
+  .sidebar-header {
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .file-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .file-item {
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-main);
+    border-left: 3px solid transparent;
+    gap: 6px;
+  }
+  .file-item:hover { background: var(--bg-hover); }
+  .file-item.active {
+    background: var(--bg-active);
+    border-left-color: var(--accent-hover);
+    font-weight: 600;
+  }
+  .file-name-wrap {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-ext {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bg-root);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .dirty-dot {
+    color: var(--warn);
+    margin-left: 4px;
+    font-weight: bold;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 15;
+  }
+  .sidebar-backdrop.open { display: block; }
+
+  .main-col {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tabs-bar {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    overflow-x: auto;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .tabs-bar::-webkit-scrollbar { height: 4px; }
+  .tabs-bar::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .tab {
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .tab:hover { background: var(--bg-hover); color: var(--text-main); }
+  .tab.active {
+    background: var(--bg-root);
+    color: var(--text-main);
+    border-top: 2px solid var(--accent-hover);
+  }
+  .tab-close {
+    font-size: 15px;
+    line-height: 1;
+    opacity: 0.75;
+    padding: 0 3px;
+  }
+  .tab-close:hover { opacity: 1; color: var(--err); }
+
+  .editor-wrap {
+    flex: 1 1 0;
+    min-height: 90px;
+    background: var(--bg-root);
+    overflow: auto;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+  .editor-wrap::-webkit-scrollbar { width: 9px; height: 9px; }
+  .editor-wrap::-webkit-scrollbar-track { background: #0c1015; }
+  .editor-wrap::-webkit-scrollbar-thumb { background: #7b8fa6; border-radius: 4px; }
+  .editor-wrap::-webkit-scrollbar-thumb:hover { background: #9fb2c7; }
+  .editor-wrap { scrollbar-color: #7b8fa6 #0c1015; scrollbar-width: thin; }
+
+  .editor-canvas {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-width: 100%;
+    min-height: 100%;
+    width: fit-content;
+    padding-bottom: 140px;
+  }
+  .gutter {
+    width: 52px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 20px;
+    padding: 10px 6px 10px 0;
+    text-align: right;
+    user-select: none;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .gutter-ln {
+    height: 20px;
+    line-height: 20px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .code-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .code-highlight {
+    display: block;
+    margin: 0;
+    padding: 10px 16px 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 20px;
+    tab-size: 2;
+    white-space: pre;
+    color: var(--text-main);
+    pointer-events: none;
+  }
+  .code-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 10px 16px 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 20px;
+    tab-size: 2;
+    white-space: pre;
+    overflow: hidden;
+    background: transparent;
+    color: transparent;
+    caret-color: #ffffff;
+    border: none;
+    outline: none;
+    resize: none;
+  }
+  .code-input::selection {
+    background: rgba(41, 227, 237, 0.35);
+  }
+
+  .tok-cmt { color: var(--kw-cmt); font-style: italic; }
+  .tok-str { color: var(--kw-str); font-weight: 500; }
+  .tok-pre { color: var(--kw-pre); font-weight: 500; }
+  .tok-type { color: var(--kw-type); font-weight: 500; }
+  .tok-ctrl { color: var(--kw-ctrl); font-weight: 500; }
+  .tok-ard { color: var(--kw-ard); font-weight: 500; }
+  .tok-num { color: var(--kw-num); }
+
+  .bottom-panel {
+    height: 245px;
+    background: var(--bg-panel);
+    border-top: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: height 0.15s ease;
+  }
+  .bottom-panel.collapsed {
+    height: 33px;
+  }
+  .panel-tabs {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 2px;
+    height: 32px;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .panel-tabs::-webkit-scrollbar { height: 3px; }
+  .panel-tabs::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .panel-tab {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .panel-tab.active {
+    color: var(--accent-hover);
+    border-bottom-color: var(--accent-hover);
+  }
+  .panel-body {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-body.active { display: flex; }
+
+  .serial-bar {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+    background: var(--bg-panel);
+    flex-shrink: 0;
+  }
+  .serial-bar::-webkit-scrollbar { height: 4px; }
+  .serial-bar::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .serial-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    background: #07090b;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .serial-send {
+    display: flex;
+    padding: 6px 8px;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-header);
+    flex-shrink: 0;
+  }
+  .serial-send input {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    cursor: text;
+  }
+  .ts { color: var(--text-muted); margin-right: 6px; }
+  .tx { color: var(--accent-hover); }
+
+  .tool-body {
+    flex: 1;
+    overflow: auto;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 19px;
+  }
+  .tool-body input[type="text"], .tool-body input[type="number"] {
+    cursor: text;
+    padding: 4px 8px;
+  }
+  .code-out {
+    background: #07090b;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ok);
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 6px;
+  }
+  .audit-item { margin-bottom: 6px; }
+  .audit-warn { color: var(--warn); }
+  .audit-err { color: var(--err); }
+  .audit-ok { color: var(--ok); }
+  .audit-info { color: var(--kw-type); }
+
+  .err-split {
+    display: flex;
+    gap: 10px;
+    height: 100%;
+    min-height: 120px;
+  }
+  .err-split > textarea.err-input {
+    width: 44%;
+    min-width: 190px;
+    height: 100%;
+    resize: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    background: #07090b;
+    cursor: text;
+  }
+  .err-diag-col {
+    flex: 1;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .diag-card {
+    background: #07090b;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--err);
+    border-radius: 4px;
+    padding: 7px 9px;
+    margin-bottom: 7px;
+  }
+  .diag-loc {
+    color: var(--accent-hover);
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .diag-cause { color: var(--err); margin-top: 2px; }
+  .diag-fix { color: var(--ok); margin-top: 3px; }
+
+  .statusbar {
+    background: #00737a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .statusbar span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #btnToggleSidebar { display: none; }
+
+  @media (max-width: 768px) {
+    #btnToggleSidebar { display: inline-block; }
+    .brand-text { display: none; }
+    .sidebar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      transform: translateX(-100%);
+      box-shadow: 4px 0 16px rgba(0, 0, 0, 0.85);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .gutter {
+      width: 42px;
+      font-size: 12px;
+      line-height: 19px;
+      padding: 8px 4px 8px 0;
+    }
+    .gutter-ln {
+      height: 19px;
+      line-height: 19px;
+      font-size: 12px;
+    }
+    .code-highlight, .code-input {
+      font-size: 12px;
+      line-height: 19px;
+      padding: 8px 14px 8px 10px;
+    }
+    .editbar input[type="text"] {
+      width: 115px;
+    }
+    .bottom-panel {
+      height: 225px;
+    }
+    .err-split {
+      flex-direction: column;
+    }
+    .err-split > textarea.err-input {
+      width: 100%;
+      height: 72px;
+      min-height: 72px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<input type="file" id="fallbackDirInput" webkitdirectory directory multiple style="display:none">
+<input type="file" id="fallbackFilesInput" multiple accept=".ino,.h,.hpp,.c,.cpp,.txt,.md,.json" style="display:none">
+
+<div class="toolbar">
+  <button type="button" id="btnToggleSidebar" title="Toggle Project Files Drawer">&#9776; Files</button>
+  <div class="brand">&#9889;<span class="brand-text"> AVR / .INO Studio</span></div>
+  <button type="button" class="primary" id="btnOpenDir" title="Open local sketch folder">Open Folder</button>
+  <button type="button" id="btnOpenFiles" title="Open individual .ino, .h, .cpp files">Open Files</button>
+  <button type="button" id="btnNewFile">+ Tab</button>
+  <button type="button" id="btnSaveActive" title="Save active file (Ctrl+S)">Save</button>
+  <button type="button" id="btnSaveAll" title="Save or export all modified files" disabled>Save All</button>
+  <div class="spacer"></div>
+  <span class="badge" id="apiStatus">Checking APIs...</span>
+</div>
+
+<div class="editbar">
+  <input type="text" id="findInput" placeholder="Find...">
+  <button type="button" id="btnFindNext" title="Find next match">Next</button>
+  <input type="text" id="replaceInput" placeholder="Replace with...">
+  <button type="button" id="btnReplaceOne" title="Replace current match">Replace</button>
+  <button type="button" id="btnReplaceAll" title="Replace all matches in active file">All</button>
+  <span class="find-count" id="findCount">0/0</span>
+  <button type="button" id="btnFormatCode" title="Auto-indent braces &amp; trim trailing spaces">Format</button>
+  <button type="button" id="btnToggleComment" title="Toggle // comment on selected lines (Ctrl+/)">Comment</button>
+  <button type="button" id="btnGotoLine" title="Jump to line number (Ctrl+G)">Go Line</button>
+  <button type="button" id="btnUndo" title="Undo edit (Ctrl+Z)" disabled>Undo</button>
+  <button type="button" id="btnRedo" title="Redo edit (Ctrl+Y / Ctrl+Shift+Z)" disabled>Redo</button>
+</div>
+
+<div class="workspace">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span id="folderName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">No Sketch</span>
+      <span id="fileCount">0</span>
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </aside>
+
+  <section class="main-col">
+    <div class="tabs-bar" id="tabsBar"></div>
+
+    <div class="editor-wrap" id="editorWrap">
+      <div class="editor-canvas" id="editorCanvas">
+        <div class="gutter" id="gutter"></div>
+        <div class="code-stage" id="codeStage">
+          <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+          <textarea class="code-input" id="codeInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-panel" id="bottomPanel">
+      <div class="panel-tabs">
+        <div class="panel-tab active" data-panel="serialPanel">Serial</div>
+        <div class="panel-tab" data-panel="errParserPanel">Compile Errors</div>
+        <div class="panel-tab" data-panel="memEstPanel">Memory Impact</div>
+        <div class="panel-tab" data-panel="searchAllPanel">Search All</div>
+        <div class="panel-tab" data-panel="auditPanel">AVR Audit</div>
+        <div class="panel-tab" data-panel="protoPanel">.INO</div>
+        <div class="spacer"></div>
+        <button type="button" id="btnToggleBottom" style="padding:2px 8px;font-size:11px;" title="Minimize/Expand Bottom Panel">&#9662;</button>
+      </div>
+
+      <div class="panel-body active" id="serialPanel">
+        <div class="serial-bar">
+          <button type="button" class="primary" id="btnSerialConnect">Connect Serial</button>
+          <select id="baudRate" title="Baud Rate">
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600" selected>57600</option>
+            <option value="115200">115200</option>
+            <option value="250000">250000</option>
+          </select>
+          <select id="lineEnding" title="Line Ending">
+            <option value="nl">\n (NL)</option>
+            <option value="crlf" selected>\r\n (NL+CR)</option>
+            <option value="cr">\r (CR)</option>
+            <option value="none">None</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="chkTimestamp"> TS
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="chkAutoScroll" checked> Scroll
+          </label>
+          <button type="button" id="btnResetBoard" disabled title="Pulse DTR/RTS to reset Arduino">Reset</button>
+          <button type="button" id="btnClearSerial">Clear</button>
+        </div>
+        <div class="serial-log" id="serialLog"></div>
+        <div class="serial-send">
+          <input type="text" id="serialTxInput" placeholder="Send serial command..." disabled>
+          <button type="button" id="btnSerialSend" disabled>Send</button>
+        </div>
+      </div>
+
+      <!-- Arduino IDE Compile Error Decoder -->
+      <div class="panel-body" id="errParserPanel">
+        <div class="serial-bar">
+          <button type="button" class="primary" id="btnAnalyzeErrors">Diagnose Errors</button>
+          <button type="button" id="btnAuditErrorLines" title="Run AVR Audit and highlight findings near diagnosed error lines">Audit Error Lines</button>
+          <button type="button" id="btnClearErrors">Clear</button>
+          <span style="color:var(--text-muted);font-size:11px;">Paste Arduino IDE output on left; click file:line to jump or "Audit Nearby".</span>
+        </div>
+        <div class="tool-body" style="padding:8px 10px;">
+          <div class="err-split">
+            <textarea class="err-input" id="errLogInput" placeholder="Paste Arduino IDE compiler errors or warnings here...&#10;Example:&#10;TV_Dynamic_Audio.ino:14:3: error: 'fooBar' was not declared in this scope"></textarea>
+            <div class="err-diag-col" id="errDiagOutput">
+              <div class="audit-item audit-info">Paste compiler output and click "Diagnose Errors" to pinpoint file, line, cause, and fix.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code Change Memory Footprint Estimator -->
+      <div class="panel-body" id="memEstPanel">
+        <div class="serial-bar">
+          <label style="color:var(--text-muted);font-size:11px;">MCU Budget:
+            <select id="mcuBudgetSelect">
+              <option value="32256|2048" selected>ATmega328P Pro Mini (32256B Flash, 2048B SRAM)</option>
+              <option value="8192|512">ATtiny85 (8192B Flash, 512B SRAM)</option>
+              <option value="258048|8192">ATmega2560 (258048B Flash, 8192B SRAM)</option>
+            </select>
+          </label>
+          <button type="button" class="primary" id="btnSnapshotMem">Set Baseline</button>
+        </div>
+        <div class="tool-body" id="memEstResults">Estimate SRAM globals, string literals, and Flash/soft-float impact of your current code vs. baseline.</div>
+      </div>
+
+      <!-- Cross-File Search & Jump -->
+      <div class="panel-body" id="searchAllPanel">
+        <div class="serial-bar">
+          <input type="text" id="globalSearchInput" placeholder="Search symbol/text across all tabs..." style="width:220px;cursor:text;">
+          <button type="button" class="primary" id="btnRunGlobalSearch">Search Tabs</button>
+          <span style="color:var(--text-muted);font-size:11px;">Click any result to switch file &amp; jump to line.</span>
+        </div>
+        <div class="tool-body" id="globalSearchResults">Search across all open .ino, .h, and .cpp files.</div>
+      </div>
+
+      <div class="panel-body" id="auditPanel">
+        <div class="serial-bar">
+          <button type="button" class="primary" id="btnRunAudit">Run AVR &amp; Header Audit</button>
+          <button type="button" id="btnClearIgnoredAudit" title="Restore all dismissed audit warnings">Restore Ignored (0)</button>
+          <span style="color:var(--text-muted);font-size:11px;">Checks compile blockers + AVR warnings; tick/click Ignore to mute false alarms.</span>
+        </div>
+        <div class="tool-body" id="auditResults">Tap "Run AVR &amp; Header Audit" to inspect open sketch tabs.</div>
+      </div>
+
+      <div class="panel-body" id="protoPanel">
+        <div class="serial-bar">
+          <button type="button" class="primary" id="btnBuildPreview">Generate Combined .INO</button>
+          <span style="color:var(--text-muted);font-size:11px;">Concatenates .ino tabs &amp; extracts forward prototypes.</span>
+        </div>
+        <div class="tool-body" id="protoResults">Tap "Generate Combined .INO" to preview merged .ino files and prototypes.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="statusbar">
+  <span id="statusLeft">Ready</span>
+  <span id="statusRight">Ln 1, Col 1 | 0B</span>
+</div>
+
+<script>
+window.addEventListener('error', function(ev) {
+  var st = document.getElementById('statusLeft');
+  if (st) st.textContent = 'JS Error: ' + ev.message;
+});
+
+(function() {
+  var ALLOWED_EXTS = ['.ino', '.h', '.hpp', '.c', '.cpp', '.txt', '.md', '.json'];
+
+  var STORAGE_KEY_SESSION = 'avr_studio_session_v1';
+  var STORAGE_KEY_MEM_BASE = 'avr_studio_mem_base_v1';
+  var STORAGE_KEY_IGNORED_AUDIT = 'avr_studio_ignored_audit_v1';
+
+  function loadIgnoredAuditSet() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_IGNORED_AUDIT);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveIgnoredAuditSet(obj) {
+    try {
+      localStorage.setItem(STORAGE_KEY_IGNORED_AUDIT, JSON.stringify(obj || {}));
+    } catch (e) {}
+  }
+
+  var ignoredAuditMap = loadIgnoredAuditSet();
+
+  function makeAuditFindingKey(fileName, lineNum, ruleId, msg) {
+    return String(fileName || '') + ':' + String(lineNum || 0) + ':' + String(ruleId || '') + ':' + String(msg || '');
+  }
+
+  function loadSavedSession() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_SESSION);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.files) || parsed.files.length === 0) return null;
+      return {
+        folderName: parsed.folderName || 'Saved Sketch',
+        activeIndex: Math.max(0, Math.min(parsed.files.length - 1, parsed.activeIndex || 0)),
+        files: parsed.files.map(function(item) {
+          return {
+            name: String(item.name || 'sketch.ino'),
+            content: String(item.content || ''),
+            dirty: !!item.dirty,
+            handle: null
+          };
+        })
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveSessionState() {
+    try {
+      var payload = {
+        folderName: folderNameEl ? folderNameEl.textContent : 'Sketch',
+        activeIndex: activeIndex,
+        files: files.map(function(f) {
+          return {
+            name: f.name,
+            content: f.content,
+            dirty: !!f.dirty
+          };
+        })
+      };
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  var savedSession = loadSavedSession();
+  var files = savedSession ? savedSession.files : [];
+
+  var activeIndex = savedSession ? savedSession.activeIndex : 0;
+  var dirHandle = null;
+
+  var sidebar = document.getElementById('sidebar');
+  var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  var fileListEl = document.getElementById('fileList');
+  var tabsBarEl = document.getElementById('tabsBar');
+  var editorWrap = document.getElementById('editorWrap');
+  var codeStage = document.getElementById('codeStage');
+  var codeInput = document.getElementById('codeInput');
+  var codeHighlight = document.getElementById('codeHighlight');
+  var gutter = document.getElementById('gutter');
+  var statusLeft = document.getElementById('statusLeft');
+  var statusRight = document.getElementById('statusRight');
+  var folderNameEl = document.getElementById('folderName');
+  var fileCountEl = document.getElementById('fileCount');
+  var btnSaveActive = document.getElementById('btnSaveActive');
+  var btnSaveAll = document.getElementById('btnSaveAll');
+  var apiStatus = document.getElementById('apiStatus');
+  var fallbackDirInput = document.getElementById('fallbackDirInput');
+  var fallbackFilesInput = document.getElementById('fallbackFilesInput');
+
+  var hasNativeFS = typeof window.showDirectoryPicker === 'function';
+  var hasSerial = !!(navigator.serial && typeof navigator.serial.requestPort === 'function');
+
+  if (hasNativeFS && hasSerial) {
+    apiStatus.textContent = 'Desktop: FS + Serial';
+    apiStatus.classList.add('ok');
+  } else if (!hasNativeFS && !hasSerial) {
+    apiStatus.textContent = 'Mobile: Import/Export';
+    apiStatus.classList.add('ok');
+  } else {
+    apiStatus.textContent = (hasNativeFS ? 'FS' : 'Export') + (hasSerial ? ' + Serial' : '');
+    apiStatus.classList.add('warn');
+  }
+
+  function toggleSidebar(forceState) {
+    var isOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', isOpen);
+    sidebarBackdrop.classList.toggle('open', isOpen);
+  }
+  document.getElementById('btnToggleSidebar').addEventListener('click', function() { toggleSidebar(); });
+  sidebarBackdrop.addEventListener('click', function() { toggleSidebar(false); });
+
+  var bottomPanel = document.getElementById('bottomPanel');
+  var btnToggleBottom = document.getElementById('btnToggleBottom');
+  btnToggleBottom.addEventListener('click', function() {
+    var collapsed = bottomPanel.classList.toggle('collapsed');
+    btnToggleBottom.innerHTML = collapsed ? '&#9652;' : '&#9662;';
+  });
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  var TOKEN_REGEX = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(^[ \t]*#[ \t]*\w+[^\n]*)|\b(void|int|long|short|char|byte|boolean|bool|float|double|unsigned|signed|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|size_t|const|constexpr|static|volatile|extern|struct|enum|class|PROGMEM)\b|\b(if|else|for|while|do|switch|case|default|break|continue|return|goto)\b|\b(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogReference|millis|micros|delay|delayMicroseconds|Serial|HIGH|LOW|INPUT|INPUT_PULLUP|OUTPUT|DEFAULT|INTERNAL|F|bitRead|bitSet|bitClear|map|constrain|abs|min|max)\b|\b(0x[0-9a-fA-F]+|0b[01]+|\d+(?:\.\d+)?[uUlLfF]*)\b/gm;
+
+  function highlightCode(code) {
+    var result = '';
+    var lastIndex = 0;
+    TOKEN_REGEX.lastIndex = 0;
+    var match;
+    while ((match = TOKEN_REGEX.exec(code)) !== null) {
+      if (match.index > lastIndex) {
+        result += escapeHtml(code.slice(lastIndex, match.index));
+      }
+      var full = match[0];
+      var cls = '';
+      if (match[1]) cls = 'tok-cmt';
+      else if (match[2]) cls = 'tok-str';
+      else if (match[3]) cls = 'tok-pre';
+      else if (match[4]) cls = 'tok-type';
+      else if (match[5]) cls = 'tok-ctrl';
+      else if (match[6]) cls = 'tok-ard';
+      else if (match[7]) cls = 'tok-num';
+
+      result += cls ? ('<span class="' + cls + '">' + escapeHtml(full) + '</span>') : escapeHtml(full);
+      lastIndex = match.index + full.length;
+    }
+    if (lastIndex < code.length) {
+      result += escapeHtml(code.slice(lastIndex));
+    }
+    if (code.charAt(code.length - 1) === '\n') {
+      result += '\n';
+    }
+    return result;
+  }
+
+  function renderGutterRows(lineCount) {
+    var total = Math.max(1, lineCount);
+    var frag = document.createDocumentFragment();
+    for (var i = 1; i <= total; i++) {
+      var div = document.createElement('div');
+      div.className = 'gutter-ln';
+      div.textContent = String(i);
+      frag.appendChild(div);
+    }
+    gutter.innerHTML = '';
+    gutter.appendChild(frag);
+  }
+
+  function updateGutterAndDimensions(text) {
+    var normalized = text.replace(/\r\n/g, '\n');
+    var lineCount = normalized.split('\n').length;
+    renderGutterRows(lineCount);
+
+    codeStage.style.width = 'auto';
+    codeStage.style.height = 'auto';
+    var rect = codeHighlight.getBoundingClientRect();
+    var minW = Math.max(200, editorWrap.clientWidth - gutter.offsetWidth);
+    var minH = Math.max(120, editorWrap.clientHeight);
+    codeStage.style.width = Math.max(minW, Math.ceil(rect.width)) + 'px';
+    codeStage.style.height = Math.max(minH, Math.ceil(rect.height)) + 'px';
+  }
+
+  function updateCursorAndSize() {
+    var pos = codeInput.selectionStart || 0;
+    var val = codeInput.value;
+    var before = val.slice(0, pos).split('\n');
+    var bytes = new Blob([val]).size;
+    statusRight.textContent = 'Ln ' + before.length + ', Col ' + (before[before.length - 1].length + 1) + ' | ' + bytes + 'B';
+  }
+
+  function syncEditorFromState() {
+    var file = files[activeIndex];
+    if (file) ensureHistory(file);
+    if (!file) {
+      codeInput.value = '';
+      codeHighlight.innerHTML = '';
+      updateGutterAndDimensions('');
+      btnSaveActive.disabled = true;
+      btnSaveAll.disabled = true;
+      updateUndoRedoButtons();
+      renderSidebarAndTabs();
+      refreshFindMatches(false);
+      updateCursorAndSize();
+      return;
+    }
+    btnSaveActive.disabled = false;
+    var cleanContent = file.content.replace(/\r\n/g, '\n');
+    file.content = cleanContent;
+    codeInput.value = cleanContent;
+    codeHighlight.innerHTML = highlightCode(cleanContent);
+    updateGutterAndDimensions(cleanContent);
+    editorWrap.scrollTop = 0;
+    editorWrap.scrollLeft = 0;
+    btnSaveActive.textContent = file.handle ? 'Save' : 'Export';
+    btnSaveAll.disabled = !files.some(function(f) { return f.dirty; });
+    renderSidebarAndTabs();
+    updateUndoRedoButtons();
+    refreshFindMatches(false);
+    updateCursorAndSize();
+    renderMemoryEstimate();
+  }
+
+  window.addEventListener('resize', function() {
+    if (files[activeIndex]) {
+      updateGutterAndDimensions(files[activeIndex].content);
+    }
+  });
+
+  function renderSidebarAndTabs() {
+    fileCountEl.textContent = String(files.length);
+    fileListEl.innerHTML = '';
+    tabsBarEl.innerHTML = '';
+
+    files.forEach(function(f, idx) {
+      var ext = f.name.indexOf('.') >= 0 ? f.name.slice(f.name.lastIndexOf('.')) : '';
+
+      var item = document.createElement('div');
+      item.className = 'file-item' + (idx === activeIndex ? ' active' : '');
+      item.innerHTML = '<span class="file-name-wrap">' + escapeHtml(f.name) + (f.dirty ? '<span class="dirty-dot">*</span>' : '') + '</span><span class="file-ext">' + escapeHtml(ext) + '</span>';
+      item.addEventListener('click', function() {
+        activeIndex = idx;
+        syncEditorFromState();
+        toggleSidebar(false);
+      });
+      fileListEl.appendChild(item);
+
+      var tab = document.createElement('div');
+      tab.className = 'tab' + (idx === activeIndex ? ' active' : '');
+      tab.innerHTML = '<span>' + escapeHtml(f.name) + (f.dirty ? '<span class="dirty-dot">*</span>' : '') + '</span><span class="tab-close" title="Close tab">&times;</span>';
+      tab.addEventListener('click', function(e) {
+        if (e.target && e.target.classList.contains('tab-close')) {
+          closeTab(idx);
+        } else {
+          activeIndex = idx;
+          syncEditorFromState();
+        }
+      });
+      tabsBarEl.appendChild(tab);
+    });
+  }
+
+  function closeTab(idx) {
+    if (files.length <= 1) return;
+    if (files[idx].dirty && !confirm('Close unsaved file "' + files[idx].name + '"?')) return;
+    files.splice(idx, 1);
+    if (activeIndex >= files.length) activeIndex = files.length - 1;
+    syncEditorFromState();
+  }
+
+  var btnUndo = document.getElementById('btnUndo');
+  var btnRedo = document.getElementById('btnRedo');
+
+  function ensureHistory(file) {
+    if (!file) return null;
+    if (!Array.isArray(file.undoStack)) {
+      file.undoStack = [{ content: file.content, selStart: 0, selEnd: 0 }];
+    }
+    if (!Array.isArray(file.redoStack)) {
+      file.redoStack = [];
+    }
+    return file;
+  }
+
+  function updateUndoRedoButtons() {
+    var file = ensureHistory(files[activeIndex]);
+    if (!file) {
+      btnUndo.disabled = true;
+      btnRedo.disabled = true;
+      return;
+    }
+    btnUndo.disabled = file.undoStack.length <= 1;
+    btnRedo.disabled = file.redoStack.length === 0;
+  }
+
+  function recordHistorySnapshot(file, selStart, selEnd) {
+    ensureHistory(file);
+    var top = file.undoStack[file.undoStack.length - 1];
+    if (!top || top.content !== file.content) {
+      file.undoStack.push({
+        content: file.content,
+        selStart: typeof selStart === 'number' ? selStart : (codeInput.selectionStart || 0),
+        selEnd: typeof selEnd === 'number' ? selEnd : (codeInput.selectionEnd || 0)
+      });
+      if (file.undoStack.length > 100) {
+        file.undoStack.shift();
+      }
+      file.redoStack = [];
+    }
+    updateUndoRedoButtons();
+  }
+
+  function applyContentChange(newText, keepSelectionStart, keepSelectionEnd, skipHistory) {
+    var file = files[activeIndex];
+    if (!file) return;
+    ensureHistory(file);
+    var prevContent = file.content;
+    var prevStart = codeInput.selectionStart || 0;
+    var prevEnd = codeInput.selectionEnd || 0;
+    var clean = newText.replace(/\r\n/g, '\n');
+    if (!skipHistory && clean !== prevContent) {
+      if (file.undoStack.length === 0) {
+        file.undoStack.push({ content: prevContent, selStart: prevStart, selEnd: prevEnd });
+      }
+    }
+    file.content = clean;
+    file.dirty = true;
+    codeInput.value = clean;
+    codeHighlight.innerHTML = highlightCode(clean);
+    updateGutterAndDimensions(clean);
+    var finalStart = prevStart;
+    var finalEnd = prevEnd;
+    if (typeof keepSelectionStart === 'number') {
+      finalStart = keepSelectionStart;
+      finalEnd = typeof keepSelectionEnd === 'number' ? keepSelectionEnd : keepSelectionStart;
+      codeInput.selectionStart = finalStart;
+      codeInput.selectionEnd = finalEnd;
+    }
+    if (!skipHistory && clean !== prevContent) {
+      recordHistorySnapshot(file, finalStart, finalEnd);
+    } else {
+      updateUndoRedoButtons();
+    }
+    btnSaveAll.disabled = false;
+    renderSidebarAndTabs();
+    refreshFindMatches(false);
+    updateCursorAndSize();
+    saveSessionState();
+    renderMemoryEstimate();
+  }
+
+  function computeDiffCursorPos(oldText, newText, fallbackPos) {
+    if (oldText === newText) {
+      return Math.max(0, Math.min(newText.length, fallbackPos || 0));
+    }
+    var minLen = Math.min(oldText.length, newText.length);
+    var prefix = 0;
+    while (prefix < minLen && oldText.charAt(prefix) === newText.charAt(prefix)) {
+      prefix++;
+    }
+    var oldSuffix = oldText.length;
+    var newSuffix = newText.length;
+    while (
+      oldSuffix > prefix &&
+      newSuffix > prefix &&
+      oldText.charAt(oldSuffix - 1) === newText.charAt(newSuffix - 1)
+    ) {
+      oldSuffix--;
+      newSuffix--;
+    }
+    return Math.max(0, Math.min(newText.length, newSuffix));
+  }
+
+  function scrollEditorToPos(pos) {
+    var safePos = Math.max(0, Math.min(codeInput.value.length, pos));
+    var beforeLines = codeInput.value.slice(0, safePos).split('\n').length;
+    var linePx = 20;
+    var curTop = editorWrap.scrollTop;
+    var curBottom = curTop + editorWrap.clientHeight;
+    var targetY = (beforeLines - 1) * linePx + 10;
+    if (targetY < curTop + 20 || targetY > curBottom - 40) {
+      editorWrap.scrollTop = Math.max(0, targetY - Math.floor(editorWrap.clientHeight / 3));
+    }
+  }
+
+  function performUndo() {
+    var file = ensureHistory(files[activeIndex]);
+    if (!file || file.undoStack.length <= 1) return;
+    var prevContent = file.content;
+    file.undoStack.pop();
+    file.redoStack.push({
+      content: file.content,
+      selStart: codeInput.selectionStart || 0,
+      selEnd: codeInput.selectionEnd || 0
+    });
+    var target = file.undoStack[file.undoStack.length - 1];
+    var cursorPos = computeDiffCursorPos(prevContent, target.content, target.selStart);
+    file.content = target.content;
+    file.dirty = true;
+    codeInput.value = target.content;
+    codeHighlight.innerHTML = highlightCode(target.content);
+    updateGutterAndDimensions(target.content);
+    codeInput.focus({ preventScroll: true });
+    codeInput.setSelectionRange(cursorPos, cursorPos);
+    scrollEditorToPos(cursorPos);
+    updateUndoRedoButtons();
+    btnSaveAll.disabled = false;
+    renderSidebarAndTabs();
+    refreshFindMatches(false);
+    updateCursorAndSize();
+    saveSessionState();
+    renderMemoryEstimate();
+    statusLeft.textContent = 'Undid change in ' + file.name;
+  }
+
+  function performRedo() {
+    var file = ensureHistory(files[activeIndex]);
+    if (!file || file.redoStack.length === 0) return;
+    var prevContent = file.content;
+    var next = file.redoStack.pop();
+    file.undoStack.push(next);
+    var cursorPos = computeDiffCursorPos(prevContent, next.content, next.selEnd);
+    file.content = next.content;
+    file.dirty = true;
+    codeInput.value = next.content;
+    codeHighlight.innerHTML = highlightCode(next.content);
+    updateGutterAndDimensions(next.content);
+    codeInput.focus({ preventScroll: true });
+    codeInput.setSelectionRange(cursorPos, cursorPos);
+    scrollEditorToPos(cursorPos);
+    updateUndoRedoButtons();
+    btnSaveAll.disabled = false;
+    renderSidebarAndTabs();
+    refreshFindMatches(false);
+    updateCursorAndSize();
+    saveSessionState();
+    renderMemoryEstimate();
+    statusLeft.textContent = 'Redid change in ' + file.name;
+  }
+
+  btnUndo.addEventListener('click', performUndo);
+  btnRedo.addEventListener('click', performRedo);
+
+  function jumpToFileLine(fileName, lineNum) {
+    var targetIdx = -1;
+    if (fileName) {
+      var base = fileName.replace(/\\/g, '/').split('/').pop().toLowerCase();
+      targetIdx = files.findIndex(function(f) { return f.name.toLowerCase() === base; });
+    }
+    if (targetIdx !== -1 && targetIdx !== activeIndex) {
+      activeIndex = targetIdx;
+      syncEditorFromState();
+    }
+    var lines = codeInput.value.split('\n');
+    var ln = Math.max(1, Math.min(lines.length, parseInt(lineNum, 10) || 1));
+    var offset = 0;
+    for (var i = 0; i < ln - 1; i++) {
+      offset += lines[i].length + 1;
+    }
+    var lineLen = (lines[ln - 1] || '').length;
+    codeInput.focus();
+    codeInput.setSelectionRange(offset, offset + lineLen);
+    editorWrap.scrollTop = Math.max(0, (ln - 4) * 20);
+    updateCursorAndSize();
+  }
+
+  codeInput.addEventListener('input', function() {
+    applyContentChange(codeInput.value);
+  });
+
+  codeInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var start = codeInput.selectionStart;
+      var end = codeInput.selectionEnd;
+      var next = codeInput.value.substring(0, start) + '  ' + codeInput.value.substring(end);
+      applyContentChange(next, start + 2, start + 2);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      saveActiveFile();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      document.getElementById('findInput').focus();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+      e.preventDefault();
+      jumpToLinePrompt();
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      performUndo();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      e.preventDefault();
+      performRedo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+      e.preventDefault();
+      toggleLineComments();
+    }
+  });
+
+  codeInput.addEventListener('click', updateCursorAndSize);
+  codeInput.addEventListener('keyup', updateCursorAndSize);
+
+  /* Find, Replace, Format, Comment, Go To Line */
+  var findInput = document.getElementById('findInput');
+  var replaceInput = document.getElementById('replaceInput');
+  var findCountEl = document.getElementById('findCount');
+  var matchIndices = [];
+  var matchCursor = -1;
+
+  function refreshFindMatches(jumpToFirst) {
+    var query = findInput.value;
+    matchIndices = [];
+    matchCursor = -1;
+    if (!query) {
+      findCountEl.textContent = '0/0';
+      return;
+    }
+    var hay = codeInput.value;
+    var idx = hay.indexOf(query);
+    while (idx !== -1) {
+      matchIndices.push(idx);
+      idx = hay.indexOf(query, idx + Math.max(1, query.length));
+    }
+    if (matchIndices.length === 0) {
+      findCountEl.textContent = '0/0';
+      return;
+    }
+    if (jumpToFirst) {
+      matchCursor = 0;
+      selectMatch(0);
+    } else {
+      findCountEl.textContent = (matchCursor >= 0 ? (matchCursor + 1) : 0) + '/' + matchIndices.length;
+    }
+  }
+
+  function selectMatch(mIdx) {
+    if (matchIndices.length === 0) return;
+    matchCursor = ((mIdx % matchIndices.length) + matchIndices.length) % matchIndices.length;
+    var start = matchIndices[matchCursor];
+    var end = start + findInput.value.length;
+    codeInput.focus();
+    codeInput.setSelectionRange(start, end);
+    var beforeLines = codeInput.value.slice(0, start).split('\n').length;
+    editorWrap.scrollTop = Math.max(0, (beforeLines - 4) * 20);
+    findCountEl.textContent = (matchCursor + 1) + '/' + matchIndices.length;
+    updateCursorAndSize();
+  }
+
+  findInput.addEventListener('input', function() { refreshFindMatches(true); });
+  findInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (matchIndices.length === 0) refreshFindMatches(true);
+      else selectMatch(matchCursor + 1);
+    }
+  });
+
+  document.getElementById('btnFindNext').addEventListener('click', function() {
+    if (!findInput.value) return;
+    if (matchIndices.length === 0) refreshFindMatches(true);
+    else selectMatch(matchCursor + 1);
+  });
+
+  document.getElementById('btnReplaceOne').addEventListener('click', function() {
+    var q = findInput.value;
+    if (!q) return;
+    var start = codeInput.selectionStart;
+    var end = codeInput.selectionEnd;
+    var sel = codeInput.value.slice(start, end);
+    if (sel === q) {
+      var rep = replaceInput.value;
+      var updated = codeInput.value.slice(0, start) + rep + codeInput.value.slice(end);
+      applyContentChange(updated, start + rep.length, start + rep.length);
+      refreshFindMatches(true);
+    } else {
+      if (matchIndices.length === 0) refreshFindMatches(true);
+      else selectMatch(matchCursor + 1);
+    }
+  });
+
+  document.getElementById('btnReplaceAll').addEventListener('click', function() {
+    var q = findInput.value;
+    if (!q) return;
+    var rep = replaceInput.value;
+    var count = 0;
+    var src = codeInput.value;
+    var out = '';
+    var i = 0;
+    while (i < src.length) {
+      var found = src.indexOf(q, i);
+      if (found === -1) {
+        out += src.slice(i);
+        break;
+      }
+      out += src.slice(i, found) + rep;
+      count++;
+      i = found + q.length;
+    }
+    if (count > 0) {
+      applyContentChange(out, 0, 0);
+      statusLeft.textContent = 'Replaced ' + count + ' occurrence(s)';
+      refreshFindMatches(false);
+    }
+  });
+
+  document.getElementById('btnFormatCode').addEventListener('click', function() {
+    var lines = codeInput.value.split('\n');
+    var indent = 0;
+    var formatted = [];
+    for (var i = 0; i < lines.length; i++) {
+      var rawLine = lines[i].replace(/\s+$/g, '');
+      var trimmed = rawLine.trim();
+      if (trimmed === '') {
+        formatted.push('');
+        continue;
+      }
+      if (trimmed.charAt(0) === '#') {
+        formatted.push(trimmed);
+        continue;
+      }
+      var leadingClosers = 0;
+      for (var c = 0; c < trimmed.length; c++) {
+        if (trimmed.charAt(c) === '}') leadingClosers++;
+        else break;
+      }
+      var curIndent = Math.max(0, indent - leadingClosers);
+      var prefix = '';
+      for (var s = 0; s < curIndent; s++) prefix += '  ';
+      formatted.push(prefix + trimmed);
+
+      var openCount = (trimmed.match(/\{/g) || []).length;
+      var closeCount = (trimmed.match(/\}/g) || []).length;
+      indent = Math.max(0, indent + openCount - closeCount);
+    }
+    applyContentChange(formatted.join('\n'), 0, 0);
+    statusLeft.textContent = 'Formatted active file';
+  });
+
+  function toggleLineComments() {
+    var val = codeInput.value;
+    var start = codeInput.selectionStart || 0;
+    var end = codeInput.selectionEnd || 0;
+    var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    var lineEnd = val.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = val.length;
+
+    var block = val.slice(lineStart, lineEnd);
+    var bLines = block.split('\n');
+    var allCommented = bLines.every(function(l) { return /^\s*\/\//.test(l); });
+
+    var nextLines = bLines.map(function(l) {
+      if (allCommented) {
+        return l.replace(/^(\s*)\/\/\s?/, '$1');
+      }
+      return '// ' + l;
+    });
+    var nextBlock = nextLines.join('\n');
+    var updated = val.slice(0, lineStart) + nextBlock + val.slice(lineEnd);
+    applyContentChange(updated, lineStart, lineStart + nextBlock.length);
+  }
+  document.getElementById('btnToggleComment').addEventListener('click', toggleLineComments);
+
+  function jumpToLinePrompt() {
+    var totalLines = codeInput.value.split('\n').length;
+    var ans = prompt('Go to line (1 - ' + totalLines + '):');
+    if (!ans) return;
+    var target = parseInt(ans, 10);
+    if (isNaN(target) || target < 1) target = 1;
+    if (target > totalLines) target = totalLines;
+
+    jumpToFileLine(null, target);
+  }
+  document.getElementById('btnGotoLine').addEventListener('click', jumpToLinePrompt);
+
+  /* Arduino IDE Compile Error Decoder */
+  function classifyCompileError(rawMsg) {
+    var m = rawMsg;
+    if (/was not declared in this scope/i.test(m)) {
+      var symMatch = m.match(/'([^']+)'/);
+      var sym = symMatch ? symMatch[1] : 'symbol';
+      return {
+        cause: 'Identifier "' + sym + '" is out of scope, misspelled, or declared in another tab/header not yet included.',
+        fix: 'Check spelling/case, ensure the declaring .h file is #included above this line, or move/declare "' + sym + '" before use.'
+      };
+    }
+    if (/no such file or directory/i.test(m)) {
+      var hdrMatch = m.match(/([^"':<>]+\.h(?:pp)?)/i);
+      var hdr = hdrMatch ? hdrMatch[1] : 'header';
+      return {
+        cause: 'Compiler cannot locate "' + hdr + '" in the sketch folder or installed Arduino libraries.',
+        fix: 'Verify "' + hdr + '" exists in the sketch folder (use "file.h" for local files, <file.h> for libraries) or install the library in Arduino IDE.'
+      };
+    }
+    if (/expected '?;'? before/i.test(m)) {
+      return {
+        cause: 'Missing semicolon, comma, or closing parenthesis/brace on this line or the line immediately preceding it.',
+        fix: 'Inspect the end of the previous statement and this line for a missing ";" or unmatched "(" / "{" / "[" .'
+      };
+    }
+    if (/expected '\}'|expected unqualified-id|a function-definition is not allowed here/i.test(m)) {
+      return {
+        cause: 'Unbalanced curly braces "{" / "}" shifted the compiler into or out of a function/block.',
+        fix: 'Click "Format" in the edit bar or count "{" vs "}" above this line to find where a brace was missed or added.'
+      };
+    }
+    if (/multiple definition of/i.test(m)) {
+      var dupMatch = m.match(/`([^']+)'|'([^']+)'/);
+      var dupName = (dupMatch && (dupMatch[1] || dupMatch[2])) || 'symbol';
+      return {
+        cause: '"' + dupName + '" is defined in more than one translation unit (.ino / .cpp) or in a .h included multiple times.',
+        fix: 'Keep non-const variable/function definitions in one .cpp/.ino file, mark header variables static/inline/constexpr, or add an #ifndef include guard.'
+      };
+    }
+    if (/invalid conversion from|cannot convert/i.test(m)) {
+      return {
+        cause: 'Type mismatch between the expression and target variable/parameter type.',
+        fix: 'Use an explicit cast (e.g., (uint16_t)...) or match the variable type (uint8_t, uint16_t, uint32_t, int16_t).'
+      };
+    }
+    if (/region `.*' overflowed/i.test(m)) {
+      return {
+        cause: 'Compiled binary or static data exceeds available AVR Flash or SRAM.',
+        fix: 'Wrap string literals in F("..."), replace String objects with fixed buffers, and switch wider types to uint8_t/uint16_t.'
+      };
+    }
+    if (/unused variable|unused parameter/i.test(m)) {
+      return {
+        cause: 'Warning: a declared variable or function argument is never read.',
+        fix: 'Remove the unused variable/parameter, use it, or cast (void)param; if required by a callback signature.'
+      };
+    }
+    return {
+      cause: m.trim(),
+      fix: 'Jump to the reported file and line to inspect syntax, types, and surrounding braces.'
+    };
+  }
+
+  var lastDiagnosedCards = [];
+
+  document.getElementById('btnAnalyzeErrors').addEventListener('click', function() {
+    var rawText = document.getElementById('errLogInput').value.replace(/\r\n/g, '\n');
+    var outEl = document.getElementById('errDiagOutput');
+    if (!rawText.trim()) {
+      outEl.innerHTML = '<div class="audit-item audit-warn">No error text pasted yet.</div>';
+      return;
+    }
+
+    var lines = rawText.split('\n');
+    var cards = [];
+    var locRegex = /([A-Za-z0-9_.\-\/\\]+\.(?:ino|h|hpp|c|cpp)):(\d+)(?::(\d+))?:\s*(error|warning|fatal error|note):\s*(.+)/i;
+    var multDefRegex = /multiple definition of [`']([^'`]+)['`]/;
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var m = line.match(locRegex);
+      if (m) {
+        var filePath = m[1];
+        var baseFile = filePath.replace(/\\/g, '/').split('/').pop();
+        var lineNum = parseInt(m[2], 10);
+        var severity = m[4].toLowerCase();
+        var detail = m[5];
+        var info = classifyCompileError(detail);
+        cards.push({
+          file: baseFile,
+          line: lineNum,
+          severity: severity,
+          detail: detail,
+          cause: info.cause,
+          fix: info.fix
+        });
+      } else if (multDefRegex.test(line)) {
+        var mdInfo = classifyCompileError(line);
+        cards.push({
+          file: files[0] ? files[0].name : 'sketch.ino',
+          line: 1,
+          severity: 'linker error',
+          detail: line.trim(),
+          cause: mdInfo.cause,
+          fix: mdInfo.fix
+        });
+      }
+    }
+
+    if (cards.length === 0) {
+      outEl.innerHTML = '<div class="audit-item audit-warn">Could not parse file:line diagnostics from pasted text. Showing raw lines:</div>' +
+        '<div class="code-out">' + escapeHtml(rawText.slice(0, 1200)) + '</div>';
+      return;
+    }
+
+    lastDiagnosedCards = cards.slice();
+    outEl.innerHTML = '';
+    cards.forEach(function(c) {
+      var div = document.createElement('div');
+      div.className = 'diag-card';
+      if (c.severity.indexOf('warning') !== -1) {
+        div.style.borderLeftColor = 'var(--warn)';
+      }
+      div.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<div><span class="diag-loc" title="Jump to ' + escapeHtml(c.file + ':' + c.line) + '">' +
+        escapeHtml(c.file + ':' + c.line) + '</span> <span style="color:var(--text-muted);">[' + escapeHtml(c.severity) + ']</span> ' +
+        '<span>' + escapeHtml(c.detail) + '</span></div>' +
+        '<button type="button" class="btn-audit-nearby" style="padding:1px 7px;font-size:11px;flex-shrink:0;" title="Run AVR Audit and highlight findings near line ' + c.line + '">Audit Nearby</button>' +
+        '</div>' +
+        '<div class="diag-cause">Cause: ' + escapeHtml(c.cause) + '</div>' +
+        '<div class="diag-fix">Fix: ' + escapeHtml(c.fix) + '</div>';
+      div.querySelector('.diag-loc').addEventListener('click', function() {
+        jumpToFileLine(c.file, c.line);
+      });
+      div.querySelector('.btn-audit-nearby').addEventListener('click', function(e) {
+        e.stopPropagation();
+        jumpToFileLine(c.file, c.line);
+        focusAuditNear(c.file, c.line, 5);
+      });
+      outEl.appendChild(div);
+    });
+  });
+
+  document.getElementById('btnAuditErrorLines').addEventListener('click', function() {
+    if (lastDiagnosedCards.length === 0 && document.getElementById('errLogInput').value.trim()) {
+      document.getElementById('btnAnalyzeErrors').click();
+    }
+    var firstErr = lastDiagnosedCards.find(function(x) { return x.severity.indexOf('warning') === -1; }) || lastDiagnosedCards[0];
+    if (firstErr) {
+      jumpToFileLine(firstErr.file, firstErr.line);
+      focusAuditNear(firstErr.file, firstErr.line, 5);
+    } else {
+      activeAuditFocus = null;
+      bottomPanel.classList.remove('collapsed');
+      btnToggleBottom.innerHTML = '&#9662;';
+      document.querySelectorAll('.panel-tab').forEach(function(t) {
+        t.classList.toggle('active', t.getAttribute('data-panel') === 'auditPanel');
+      });
+      document.querySelectorAll('.panel-body').forEach(function(b) {
+        b.classList.toggle('active', b.id === 'auditPanel');
+      });
+      document.getElementById('btnRunAudit').click();
+    }
+  });
+
+  document.getElementById('btnClearErrors').addEventListener('click', function() {
+    lastDiagnosedCards = [];
+    activeAuditFocus = null;
+    document.getElementById('errLogInput').value = '';
+    document.getElementById('errDiagOutput').innerHTML = '<div class="audit-item audit-info">Cleared. Paste new Arduino IDE errors to diagnose.</div>';
+  });
+
+  /* Baseline Change Impact Only (All Open Tabs) */
+  var baselineSnapshot = null;
+  try {
+    var savedBase = localStorage.getItem(STORAGE_KEY_MEM_BASE);
+    if (savedBase) baselineSnapshot = JSON.parse(savedBase);
+  } catch (e) {}
+
+  function typeBytes(decl) {
+    if (/\b(?:uint8_t|int8_t|byte|bool|boolean|char)\b/.test(decl)) return 1;
+    if (/\b(?:uint16_t|int16_t|short|size_t)\b/.test(decl)) return 2;
+    if (/\b(?:uint32_t|int32_t|long|float)\b/.test(decl)) return 4;
+    if (/\bdouble\b/.test(decl)) return 8;
+    return 2;
+  }
+
+  function arrCount(decl) {
+    var total = 1;
+    var m = decl.match(/\[([^\]]*)\]/g);
+    if (!m) return 1;
+    m.forEach(function(b) {
+      var inside = b.slice(1, -1).trim();
+      if (/^\d+$/.test(inside)) {
+        total *= Math.max(1, parseInt(inside, 10));
+      } else {
+        var eq = decl.indexOf('=');
+        if (eq !== -1) {
+          var bm = decl.slice(eq + 1).match(/\{([^}]*)\}/);
+          if (bm && bm[1].trim()) {
+            total *= Math.max(1, bm[1].split(',').filter(function(x) { return x.trim().length > 0; }).length);
+          }
+        }
+      }
+    });
+    return total;
+  }
+
+  function scanFileChangeMetrics(fileObj) {
+    var code = (fileObj.content || '')
+      .replace(/\/\/[^\n]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+
+    var fBytes = 0;
+    (code.match(/\bF\s*\(\s*"((?:\\.|[^"\\])*)"\s*\)/g) || []).forEach(function(expr) {
+      var inner = expr.replace(/^F\s*\(\s*"|"\s*\)$/g, '');
+      fBytes += inner.replace(/\\./g, 'x').length + 1;
+    });
+
+    var noF = code.replace(/\bF\s*\(\s*"(?:\\.|[^"\\])*"\s*\)/g, '');
+    var plainStrBytes = 0;
+    (noF.match(/"((?:\\.|[^"\\])*)"/g) || []).forEach(function(lit) {
+      plainStrBytes += lit.slice(1, -1).replace(/\\./g, 'x').length + 1;
+    });
+
+    var progmemBytes = 0;
+    code.split('\n').filter(function(l) { return /\bPROGMEM\b/.test(l); }).forEach(function(pl) {
+      var sInP = pl.match(/"((?:\\.|[^"\\])*)"/g);
+      if (sInP && !/\[\d+\]/.test(pl)) {
+        sInP.forEach(function(s) { progmemBytes += s.slice(1, -1).replace(/\\./g, 'x').length + 1; });
+      } else {
+        progmemBytes += typeBytes(pl) * arrCount(pl);
+      }
+    });
+
+    var globalSram = 0;
+    var depth = 0;
+    code.split('\n').forEach(function(raw) {
+      var line = raw.trim();
+      var ob = (line.match(/\{/g) || []).length;
+      var cb = (line.match(/\}/g) || []).length;
+      if (line && line.charAt(0) !== '#') {
+        var isFileScope = depth === 0;
+        var isStatic = /\bstatic\b/.test(line);
+        var isConstOrProg = /\b(?:const|constexpr|PROGMEM)\b/.test(line);
+        var lhs = line.split('=')[0];
+        var hasType = /\b(?:int|long|short|char|byte|boolean|bool|float|double|unsigned|signed|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|size_t)\b/.test(lhs);
+        var looksFn = /\b[A-Za-z_]\w*\s*\([^;]*\)\s*(?:\{|;)?\s*$/.test(line) && !/\b(?:uint8_t|int8_t|byte|bool|boolean|char|uint16_t|int16_t|uint32_t|int32_t|int|long|float|double)\b/.test(lhs.replace(/\b[A-Za-z_]\w*\s*\([^)]*\).*$/, ''));
+        var isFnHeader = /\)\s*(?:\{|;)?\s*$/.test(line) && !/=/.test(line);
+        if (!isConstOrProg && hasType && !looksFn && !isFnHeader && (isFileScope || isStatic)) {
+          globalSram += typeBytes(line) * arrCount(line);
+        }
+      }
+      depth = Math.max(0, depth + ob - cb);
+    });
+
+    var sramDelta = globalSram + plainStrBytes;
+    var flashDelta = globalSram + plainStrBytes + fBytes + progmemBytes;
+    return {
+      name: fileObj.name,
+      globalSram: globalSram,
+      plainStrBytes: plainStrBytes,
+      fBytes: fBytes,
+      progmemBytes: progmemBytes,
+      sramDelta: sramDelta,
+      flashDelta: flashDelta
+    };
+  }
+
+  function computeOpenTabsChangeMetrics() {
+    var tabs = files.map(scanFileChangeMetrics);
+    var total = {
+      tabs: tabs,
+      sramDelta: 0,
+      flashDelta: 0,
+      globalSram: 0,
+      plainStrBytes: 0,
+      fBytes: 0,
+      progmemBytes: 0
+    };
+    tabs.forEach(function(t) {
+      total.sramDelta += t.sramDelta;
+      total.flashDelta += t.flashDelta;
+      total.globalSram += t.globalSram;
+      total.plainStrBytes += t.plainStrBytes;
+      total.fBytes += t.fBytes;
+      total.progmemBytes += t.progmemBytes;
+    });
+    return total;
+  }
+
+  function fmtSigned(val, maxVal) {
+    var sign = val > 0 ? '+' : '';
+    var pct = maxVal > 0 ? ((val / maxVal) * 100).toFixed(2) : '0.00';
+    var pctSign = val > 0 ? '+' : '';
+    return sign + val + 'B (' + pctSign + pct + '%)';
+  }
+
+  function renderMemoryEstimate() {
+    var outEl = document.getElementById('memEstResults');
+    if (files.length === 0) {
+      outEl.innerHTML = '<div class="audit-item audit-info">No tabs open. Open a sketch folder or files first.</div>';
+      return;
+    }
+    var budgetParts = document.getElementById('mcuBudgetSelect').value.split('|');
+    var flashMax = parseInt(budgetParts[0], 10);
+    var sramMax = parseInt(budgetParts[1], 10);
+    var cur = computeOpenTabsChangeMetrics();
+
+    if (!baselineSnapshot) {
+      outEl.innerHTML = '<div class="audit-item audit-warn">No baseline captured yet. Click "Set Baseline" before making changes, then edit code to see change impact.</div>';
+      return;
+    }
+
+    var dSram = cur.sramDelta - baselineSnapshot.sramDelta;
+    var dFlash = cur.flashDelta - baselineSnapshot.flashDelta;
+    var dGlob = cur.globalSram - baselineSnapshot.globalSram;
+    var dPlain = cur.plainStrBytes - baselineSnapshot.plainStrBytes;
+    var dF = cur.fBytes - baselineSnapshot.fBytes;
+    var dProg = cur.progmemBytes - baselineSnapshot.progmemBytes;
+
+    var baseTabMap = {};
+    (baselineSnapshot.tabs || []).forEach(function(bt) { baseTabMap[bt.name] = bt; });
+
+    var allTabNames = [];
+    cur.tabs.forEach(function(ct) { if (allTabNames.indexOf(ct.name) === -1) allTabNames.push(ct.name); });
+    (baselineSnapshot.tabs || []).forEach(function(bt) { if (allTabNames.indexOf(bt.name) === -1) allTabNames.push(bt.name); });
+
+    var curTabMap = {};
+    cur.tabs.forEach(function(ct) { curTabMap[ct.name] = ct; });
+
+    var tabLines = allTabNames.map(function(name) {
+      var cT = curTabMap[name] || { sramDelta: 0, flashDelta: 0 };
+      var bT = baseTabMap[name] || { sramDelta: 0, flashDelta: 0 };
+      var ts = cT.sramDelta - bT.sramDelta;
+      var tf = cT.flashDelta - bT.flashDelta;
+      return '  * ' + name + ': SRAM ' + fmtSigned(ts, sramMax) + ' | Flash ' + fmtSigned(tf, flashMax);
+    });
+
+    var lines = [
+      'Change Impact vs. Baseline (' + cur.tabs.length + ' open tabs)',
+      'SRAM change  : ' + fmtSigned(dSram, sramMax) + '  [Globals: ' + fmtSigned(dGlob, sramMax) + ', Plain strings: ' + fmtSigned(dPlain, sramMax) + ']',
+      'Flash change : ' + fmtSigned(dFlash, flashMax) + '  [F(): ' + fmtSigned(dF, flashMax) + ', PROGMEM: ' + fmtSigned(dProg, flashMax) + ', Globals/strings: ' + fmtSigned(dSram, flashMax) + ']',
+      'Per-tab change:',
+      tabLines.join('\n')
+    ];
+
+    outEl.innerHTML = '<div class="code-out">' + escapeHtml(lines.join('\n')) + '</div>';
+  }
+
+  document.getElementById('btnSnapshotMem').addEventListener('click', function() {
+    if (files.length === 0) return;
+    baselineSnapshot = computeOpenTabsChangeMetrics();
+    try { localStorage.setItem(STORAGE_KEY_MEM_BASE, JSON.stringify(baselineSnapshot)); } catch (e) {}
+    renderMemoryEstimate();
+    statusLeft.textContent = 'Baseline set across ' + files.length + ' open tab(s)';
+  });
+
+  document.getElementById('mcuBudgetSelect').addEventListener('change', function() {
+    renderMemoryEstimate();
+  });
+
+  /* Cross-File Search */
+  var globalSearchInput = document.getElementById('globalSearchInput');
+  var globalSearchResults = document.getElementById('globalSearchResults');
+
+  function runGlobalSearch() {
+    var q = globalSearchInput.value.trim();
+    if (!q) {
+      globalSearchResults.innerHTML = 'Enter a search term to scan all open files.';
+      return;
+    }
+    var hits = [];
+    files.forEach(function(f, fIdx) {
+      var lines = f.content.split('\n');
+      lines.forEach(function(lineText, lIdx) {
+        if (lineText.indexOf(q) !== -1) {
+          hits.push({ fileIdx: fIdx, fileName: f.name, lineNum: lIdx + 1, text: lineText.trim() });
+        }
+      });
+    });
+
+    if (hits.length === 0) {
+      globalSearchResults.innerHTML = '<div class="audit-item audit-warn">No matches found for "' + escapeHtml(q) + '".</div>';
+      return;
+    }
+
+    globalSearchResults.innerHTML = '<div class="audit-item audit-ok">' + hits.length + ' match(es) across open tabs:</div>';
+    hits.forEach(function(h) {
+      var row = document.createElement('div');
+      row.className = 'audit-item';
+      row.style.cursor = 'pointer';
+      row.innerHTML = '<span style="color:var(--accent-hover);">[' + escapeHtml(h.fileName) + ':' + h.lineNum + ']</span> ' + escapeHtml(h.text);
+      row.addEventListener('click', function() {
+        activeIndex = h.fileIdx;
+        syncEditorFromState();
+        var lines = codeInput.value.split('\n');
+        var offset = 0;
+        for (var i = 0; i < h.lineNum - 1; i++) offset += lines[i].length + 1;
+        var colPos = Math.max(0, lines[h.lineNum - 1].indexOf(q));
+        codeInput.focus();
+        codeInput.setSelectionRange(offset + colPos, offset + colPos + q.length);
+        editorWrap.scrollTop = Math.max(0, (h.lineNum - 4) * 20);
+        updateCursorAndSize();
+      });
+      globalSearchResults.appendChild(row);
+    });
+  }
+
+  document.getElementById('btnRunGlobalSearch').addEventListener('click', runGlobalSearch);
+  globalSearchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') runGlobalSearch();
+  });
+
+  document.querySelectorAll('.panel-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      bottomPanel.classList.remove('collapsed');
+      btnToggleBottom.innerHTML = '&#9662;';
+      document.querySelectorAll('.panel-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.panel-body').forEach(function(b) { b.classList.remove('active'); });
+      tab.classList.add('active');
+      var panelId = tab.getAttribute('data-panel');
+      document.getElementById(panelId).classList.add('active');
+      if (panelId === 'memEstPanel') {
+        renderMemoryEstimate();
+      }
+      if (files[activeIndex]) {
+        updateGutterAndDimensions(files[activeIndex].content);
+      }
+    });
+  });
+
+  function stripCommentsAndStringsForAudit(code) {
+    return code
+      .replace(/\/\/[^\n]*/g, function(m) { return ' '.repeat(m.length); })
+      .replace(/\/\*[\s\S]*?\*\//g, function(m) {
+        return m.replace(/[^\n]/g, ' ');
+      })
+      .replace(/"(?:\\.|[^"\\\n])*"/g, function(m) {
+        return '"' + ' '.repeat(Math.max(0, m.length - 2)) + '"';
+      })
+      .replace(/'(?:\\.|[^'\\\n])*'/g, function(m) {
+        return "'" + ' '.repeat(Math.max(0, m.length - 2)) + "'";
+      });
+  }
+
+  var activeAuditFocus = null; // { fileName: '...', lineNum: 12, window: 5 }
+
+  function focusAuditNear(fileName, lineNum, winSize) {
+    activeAuditFocus = {
+      fileName: fileName ? fileName.replace(/\\/g, '/').split('/').pop().toLowerCase() : '',
+      lineNum: parseInt(lineNum, 10) || 1,
+      window: typeof winSize === 'number' ? winSize : 5
+    };
+    bottomPanel.classList.remove('collapsed');
+    btnToggleBottom.innerHTML = '&#9662;';
+    document.querySelectorAll('.panel-tab').forEach(function(t) {
+      t.classList.toggle('active', t.getAttribute('data-panel') === 'auditPanel');
+    });
+    document.querySelectorAll('.panel-body').forEach(function(b) {
+      b.classList.toggle('active', b.id === 'auditPanel');
+    });
+    document.getElementById('btnRunAudit').click();
+  }
+
+  var btnClearIgnoredAudit = document.getElementById('btnClearIgnoredAudit');
+  function refreshIgnoredAuditButton() {
+    if (!btnClearIgnoredAudit) return;
+    var count = Object.keys(ignoredAuditMap || {}).length;
+    btnClearIgnoredAudit.textContent = 'Restore Ignored (' + count + ')';
+    btnClearIgnoredAudit.disabled = count === 0;
+  }
+  refreshIgnoredAuditButton();
+
+  if (btnClearIgnoredAudit) {
+    btnClearIgnoredAudit.addEventListener('click', function() {
+      ignoredAuditMap = {};
+      saveIgnoredAuditSet(ignoredAuditMap);
+      refreshIgnoredAuditButton();
+      document.getElementById('btnRunAudit').click();
+    });
+  }
+
+  function addFinding(findings, type, ruleId, fileName, lineNum, msg) {
+    var key = makeAuditFindingKey(fileName, lineNum, ruleId, msg);
+    if (ignoredAuditMap && ignoredAuditMap[key]) return;
+    findings.push({
+      key: key,
+      type: type,
+      ruleId: ruleId,
+      fileName: fileName,
+      lineNum: lineNum,
+      msg: msg
+    });
+  }
+
+  document.getElementById('btnRunAudit').addEventListener('click', function() {
+    var out = document.getElementById('auditResults');
+    var findings = [];
+    refreshIgnoredAuditButton();
+
+    files.forEach(function(f) {
+      var rawLines = f.content.split('\n');
+      var cleanCode = stripCommentsAndStringsForAudit(f.content);
+      var cleanLines = cleanCode.split('\n');
+
+      if (f.name.endsWith('.h')) {
+        if (!/#ifndef\s+\w+/.test(cleanCode) && !/#pragma\s+once/.test(cleanCode)) {
+          addFinding(findings, 'warn', 'hdr-guard', f.name, 1, '[' + f.name + '] Missing header include guard (#ifndef / #pragma once).');
+        }
+      }
+
+      var braceStack = [];
+      var parenStack = [];
+      var bracketStack = [];
+
+      function scanPairs(text, lineNum, stack, openCh, closeCh, label) {
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          if (ch === openCh) {
+            stack.push({ line: lineNum, col: i + 1 });
+          } else if (ch === closeCh) {
+            if (stack.length === 0) {
+              addFinding(
+                findings,
+                'err',
+                'unmatched-' + label,
+                f.name,
+                lineNum,
+                '[' + f.name + ':' + lineNum + '] Unmatched closing ' + label + ' "' + closeCh + '".'
+              );
+            } else {
+              stack.pop();
+            }
+          }
+        }
+      }
+
+      for (var idx = 0; idx < cleanLines.length; idx++) {
+        var ln = idx + 1;
+        var cLine = cleanLines[idx];
+        var rLine = (rawLines[idx] || '').trim();
+        var trimmed = cLine.trim();
+
+        if (!trimmed) continue;
+
+        scanPairs(cLine, ln, braceStack, '{', '}', 'brace');
+        scanPairs(cLine, ln, parenStack, '(', ')', 'parenthesis');
+        scanPairs(cLine, ln, bracketStack, '[', ']', 'bracket');
+
+        var rawNoComment = (rawLines[idx] || '').replace(/\/\/[^\n]*/g, '').trim();
+        if (rawNoComment && !rawNoComment.startsWith('#')) {
+          var scanDbl = rawNoComment.replace(/\\"/g, '  ');
+          var scanSgl = rawNoComment.replace(/\\'/g, '  ');
+          var dblMatches = scanDbl.match(/"/g);
+          var sglMatches = scanSgl.match(/'/g);
+          var unclosedDbl = dblMatches ? (dblMatches.length % 2 !== 0) : false;
+          var unclosedSgl = sglMatches ? (sglMatches.length % 2 !== 0) : false;
+          if (unclosedDbl || unclosedSgl) {
+            addFinding(
+              findings,
+              'err',
+              'unclosed-quote',
+              f.name,
+              ln,
+              '[' + f.name + ':' + ln + '] Unterminated ' + (unclosedDbl ? 'double' : 'single') + '-quoted literal on line.'
+            );
+          }
+        }
+
+        if (
+          trimmed &&
+          !trimmed.startsWith('#') &&
+          trimmed.endsWith(',') &&
+          braceStack.length === 0 &&
+          !/\b(?:enum|struct|class)\b/.test(trimmed)
+        ) {
+          var singleVarAssignWithComma = /^(?:static\s+|const\s+|volatile\s+|extern\s+)*(?:uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|int|long|short|char|byte|boolean|bool|float|double|unsigned|signed|size_t|String)\s+[A-Za-z_]\w*\s*=\s*[^,=;{()]+,$/.test(trimmed);
+          var simpleVarAssignWithComma = /^(?!\b(?:if|else|for|while|switch|return|break|continue|goto)\b)[A-Za-z_]\w*\s*(?:\[[^\]]+\])?\s*(?:\+\+|--|[+\-*\/%&|^]?=)\s*[^,=;{()]+,$/.test(trimmed);
+          if (singleVarAssignWithComma || simpleVarAssignWithComma) {
+            addFinding(
+              findings,
+              'err',
+              'comma-instead-of-semi',
+              f.name,
+              ln,
+              '[' + f.name + ':' + ln + '] Possible comma "," instead of semicolon ";": ' + trimmed
+            );
+          }
+        }
+
+        if (
+          trimmed &&
+          !trimmed.startsWith('#') &&
+          !trimmed.endsWith(';') &&
+          !trimmed.endsWith('{') &&
+          !trimmed.endsWith('}') &&
+          !trimmed.endsWith(':') &&
+          !trimmed.endsWith(',') &&
+          !/^(?:if|else|else\s+if|for|while|switch|do)\b/.test(trimmed) &&
+          !/^(?:void|int|long|short|char|byte|boolean|bool|float|double|unsigned|signed|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|size_t|String)\s+[A-Za-z_]\w*\s*\([^;]*\)\s*$/.test(trimmed)
+        ) {
+          var nextIdx = idx + 1;
+          while (nextIdx < cleanLines.length && !cleanLines[nextIdx].trim()) {
+            nextIdx++;
+          }
+          var nextTrim = nextIdx < cleanLines.length ? cleanLines[nextIdx].trim() : '';
+          var continuesNext =
+            !nextTrim ||
+            nextTrim.startsWith('{') ||
+            nextTrim.startsWith('else') ||
+            nextTrim.startsWith('?') ||
+            nextTrim.startsWith(':') ||
+            nextTrim.startsWith('&&') ||
+            nextTrim.startsWith('||') ||
+            nextTrim.startsWith('.') ||
+            nextTrim.startsWith('->') ||
+            nextTrim.startsWith('<<') ||
+            nextTrim.startsWith('>>') ||
+            nextTrim.startsWith('+') ||
+            nextTrim.startsWith('-') ||
+            nextTrim.startsWith('*') ||
+            nextTrim.startsWith('/') ||
+            nextTrim.startsWith('%') ||
+            nextTrim.startsWith('==') ||
+            nextTrim.startsWith('!=') ||
+            nextTrim.startsWith('<=') ||
+            nextTrim.startsWith('>=') ||
+            nextTrim.startsWith(')') ||
+            nextTrim.startsWith(']');
+
+          var looksLikeStatement =
+            /[=]|\b(?:return|break|continue|goto)\b/.test(trimmed) ||
+            /\b[A-Za-z_]\w*\s*\([^;]*\)$/.test(trimmed) ||
+            /^(?:uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|int|long|short|char|byte|boolean|bool|float|double|unsigned|signed|size_t|String)\s+[A-Za-z_]/.test(trimmed);
+
+          if (looksLikeStatement && !continuesNext) {
+            addFinding(
+              findings,
+              'err',
+              'missing-semi',
+              f.name,
+              ln,
+              '[' + f.name + ':' + ln + '] Possible missing semicolon ";" at end of statement: ' + trimmed
+            );
+          }
+        }
+
+        if (rLine.indexOf('//') === 0) continue;
+
+        // 1. Missing '=' in typed declaration/initialization: e.g. uint16_t AUDIO_BASELINE_HIGH  660;
+        var missingEqDecl = /^(?:(?:static|const|constexpr|volatile|extern|register|inline|unsigned|signed)\s+)*(?:void|int|long|short|char|byte|boolean|bool|float|double|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t|String)\s+[A-Za-z_]\w*(?:\s*\[[^\]]*\])?\s+(?:0x[0-9a-fA-F]+|0b[01]+|-?\d+(?:\.\d+)?[uUlLfF]*|true|false|HIGH|LOW|INPUT|INPUT_PULLUP|OUTPUT|'[\s\S]*?'|"[\s\S]*?")\s*;\s*$/.test(trimmed);
+        if (missingEqDecl) {
+          addFinding(findings, 'err', 'missing-equals', f.name, ln, '[' + f.name + ':' + ln + '] Possible missing "=" in declaration/initialization: ' + trimmed);
+        }
+
+        // 2. Single '=' used inside condition expression (if / while / else if)
+        if (/^(?:if|else\s+if|while)\s*\(/.test(trimmed)) {
+          var condMatch = trimmed.match(/^(?:if|else\s+if|while)\s*\((.*)\)\s*\{?\s*$/);
+          if (condMatch) {
+            var condBody = condMatch[1].replace(/(==|!=|<=|>=|&&|\|\|)/g, '  ');
+            if (/[^=!<>]=(?!=)/.test(condBody)) {
+              addFinding(findings, 'warn', 'assign-in-cond', f.name, ln, '[' + f.name + ':' + ln + '] Single "=" assignment inside condition — verify if "==" was intended.');
+            }
+          }
+        }
+
+        // 3. Bitwise & or | used inside logical condition instead of && or ||
+        if (/^(?:if|else\s+if|while)\s*\(/.test(trimmed)) {
+          var cMatch = trimmed.match(/^(?:if|else\s+if|while)\s*\((.*)\)\s*\{?\s*$/);
+          if (cMatch) {
+            var cNoDouble = cMatch[1].replace(/&&|\|\|/g, '  ');
+            if (/(?:^|[^&])&(?!&)|(?:^|[^|])\|(?!\|)/.test(cNoDouble) && !/\b(?:digitalRead|analogRead|pinMode|bitRead|PORT[A-Z]|DDR[A-Z]|PIN[A-Z]|0x)\b/.test(cNoDouble)) {
+              addFinding(findings, 'warn', 'bitwise-in-cond', f.name, ln, '[' + f.name + ':' + ln + '] Bitwise & or | inside condition — verify if && or || was intended.');
+            }
+          }
+        }
+
+        // 4. Arduino analogWrite on non-PWM pin warning (UNO/Pro Mini PWM pins: 3, 5, 6, 9, 10, 11)
+        var awMatch = trimmed.match(/\banalogWrite\s*\(\s*(\d+)\s*,/);
+        if (awMatch) {
+          var pinNum = parseInt(awMatch[1], 10);
+          if ([3, 5, 6, 9, 10, 11].indexOf(pinNum) === -1) {
+            addFinding(findings, 'warn', 'non-pwm-pin', f.name, ln, '[' + f.name + ':' + ln + '] analogWrite() on pin ' + pinNum + ' (not a hardware PWM pin on ATmega328P: 3, 5, 6, 9, 10, 11).');
+          }
+        }
+
+        // 5. delay() or delayMicroseconds() inside ISR
+        if (braceStack.length > 0 && /\bISR\s*\(/.test(cleanLines.slice(0, idx).join('\n')) && /\b(?:delay|delayMicroseconds)\s*\(/.test(trimmed)) {
+          addFinding(findings, 'err', 'delay-in-isr', f.name, ln, '[' + f.name + ':' + ln + '] Blocking delay() inside ISR — avoid delays or I2C/Serial in interrupts.');
+        }
+
+        // 6. pinMode / digitalWrite / digitalRead called at file scope outside setup()/loop()
+        if (braceStack.length === 0 && /\b(?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite|Serial\.begin)\s*\(/.test(trimmed)) {
+          addFinding(findings, 'err', 'call-outside-fn', f.name, ln, '[' + f.name + ':' + ln + '] Runtime call outside any function — move into setup() or loop().');
+        }
+
+        // 7b. Missing comma between adjacent tokens/arguments inside (...) or [...]
+        if (/\([^)]*\)|\[[^\]]*\]/.test(trimmed)) {
+          var innerMatches = trimmed.match(/\(([^()]*)\)|\[([^\[\]]*)\]/g) || [];
+          var flaggedMissingComma = false;
+          for (var mi = 0; mi < innerMatches.length && !flaggedMissingComma; mi++) {
+            var seg = innerMatches[mi].slice(1, -1).trim();
+            if (!seg) continue;
+            // Two numbers or hex/bin literals separated only by whitespace: e.g. "6 9" or "0x10 0x20"
+            if (/(?:0x[0-9a-fA-F]+|0b[01]+|\d+(?:\.\d+)?[uUlLfF]*)\s+(?:0x[0-9a-fA-F]+|0b[01]+|\d+(?:\.\d+)?[uUlLfF]*)/.test(seg)) {
+              flaggedMissingComma = true;
+            }
+            // Literal followed by identifier or identifier followed by literal (excluding C++ type+param like "int x")
+            if (!flaggedMissingComma) {
+              var segNoTypes = seg.replace(/\b(?:const|constexpr|volatile|unsigned|signed|void|int|long|short|char|byte|boolean|bool|float|double|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|size_t|String)\b/g, ' ');
+              if (/(?:0x[0-9a-fA-F]+|0b[01]+|\d+(?:\.\d+)?[uUlLfF]*|"[^"]*"|'[^']*')\s+[A-Za-z_]\w*/.test(segNoTypes) ||
+                  /[A-Za-z_\]]\s+(?:0x[0-9a-fA-F]+|0b[01]+|\d+(?:\.\d+)?[uUlLfF]*|"[^"]*"|'[^']*')/.test(segNoTypes)) {
+                flaggedMissingComma = true;
+              }
+            }
+          }
+          if (flaggedMissingComma) {
+            addFinding(findings, 'err', 'missing-comma', f.name, ln, '[' + f.name + ':' + ln + '] Possible missing comma "," inside argument/index list: ' + trimmed);
+          }
+        }
+
+        // 7. Signed vs unsigned comparison trap
+        if (/\b(?:uint8_t|uint16_t|uint32_t|unsigned\s+(?:int|long|short|char)|size_t|millis\s*\(\)|micros\s*\(\))/.test(trimmed) && /(?:<|<=|>|>=)/.test(trimmed) && /(?:^|[^0-9A-Za-z_])-\s*\d+/.test(trimmed)) {
+          addFinding(findings, 'warn', 'signed-unsigned-cmp', f.name, ln, '[' + f.name + ':' + ln + '] Comparing unsigned value with negative literal — check signed/unsigned promotion.');
+        }
+        if (/\bString\b/.test(trimmed)) {
+          addFinding(findings, 'warn', 'heap-string', f.name, ln, '[' + f.name + ':' + ln + '] Dynamic String object detected (heap fragmentation risk).');
+        }
+        if (/Serial\.(print|println)\s*\(\s*"[^"]+"\s*\)/.test(rLine)) {
+          addFinding(findings, 'warn', 'f-macro', f.name, ln, '[' + f.name + ':' + ln + '] Unwrapped string in Serial.print — consider F("...").');
+        }
+        if (/\b(float|double)\b/.test(trimmed)) {
+          addFinding(findings, 'info', 'soft-float', f.name, ln, '[' + f.name + ':' + ln + '] Floating-point type used (adds soft-float overhead on AVR).');
+        }
+        var rawLineNoCmt = (rawLines[idx] || '').replace(/\/\/[^\n]*/g, '');
+        if (/=\s*""/.test(rawLineNoCmt)) {
+          addFinding(findings, 'warn', 'empty-str-init', f.name, ln, '[' + f.name + ':' + ln + '] Empty string literal "" initializer — verify intended buffer/string usage.');
+        }
+        if (/=\s*" "/.test(rawLineNoCmt)) {
+          addFinding(findings, 'warn', 'space-str-init', f.name, ln, '[' + f.name + ':' + ln + '] Space string literal " " initializer — verify if a leading space is intended (strlen == 1).');
+        }
+      }
+
+      braceStack.forEach(function(b) {
+        addFinding(findings, 'err', 'unclosed-brace', f.name, b.line, '[' + f.name + ':' + b.line + '] Unclosed opening brace "{" (missing "}").');
+      });
+      parenStack.forEach(function(p) {
+        addFinding(findings, 'err', 'unclosed-paren', f.name, p.line, '[' + f.name + ':' + p.line + '] Unclosed opening parenthesis "(" (missing ")").');
+      });
+      bracketStack.forEach(function(br) {
+        addFinding(findings, 'err', 'unclosed-bracket', f.name, br.line, '[' + f.name + ':' + br.line + '] Unclosed opening bracket "[" (missing "]").');
+      });
+    });
+
+    var ignoredCount = Object.keys(ignoredAuditMap || {}).length;
+    var nearbyCount = 0;
+    if (activeAuditFocus) {
+      findings.forEach(function(it) {
+        var sameFile = !activeAuditFocus.fileName || it.fileName.toLowerCase() === activeAuditFocus.fileName;
+        var nearLine = Math.abs((it.lineNum || 0) - activeAuditFocus.lineNum) <= activeAuditFocus.window;
+        it._isNearFocus = sameFile && nearLine;
+        if (it._isNearFocus) nearbyCount++;
+      });
+      findings.sort(function(a, b) {
+        if (a._isNearFocus === b._isNearFocus) return 0;
+        return a._isNearFocus ? -1 : 1;
+      });
+    }
+    if (findings.length === 0) {
+      out.innerHTML = '<div class="audit-item audit-ok">No active audit findings across open tabs' +
+        (ignoredCount > 0 ? ' (' + ignoredCount + ' ignored item(s) hidden).' : '.') + '</div>';
+    } else {
+      out.innerHTML = '';
+      if (activeAuditFocus) {
+        var banner = document.createElement('div');
+        banner.className = 'audit-item audit-info';
+        banner.style.display = 'flex';
+        banner.style.alignItems = 'center';
+        banner.style.justifyContent = 'space-between';
+        banner.style.gap = '8px';
+        banner.style.padding = '4px 6px';
+        banner.style.background = '#0a141a';
+        banner.style.border = '1px solid var(--accent)';
+        banner.style.borderRadius = '4px';
+
+        var bText = document.createElement('span');
+        bText.textContent = 'Focused near ' + (activeAuditFocus.fileName || 'sketch') + ':' + activeAuditFocus.lineNum +
+          ' (±' + activeAuditFocus.window + ' lines): ' + nearbyCount + ' nearby finding(s), ' + findings.length + ' total.';
+
+        var clearFocusBtn = document.createElement('button');
+        clearFocusBtn.type = 'button';
+        clearFocusBtn.textContent = 'Show All';
+        clearFocusBtn.style.padding = '1px 7px';
+        clearFocusBtn.style.fontSize = '11px';
+        clearFocusBtn.addEventListener('click', function() {
+          activeAuditFocus = null;
+          document.getElementById('btnRunAudit').click();
+        });
+
+        banner.appendChild(bText);
+        banner.appendChild(clearFocusBtn);
+        out.appendChild(banner);
+      }
+      findings.forEach(function(item) {
+        var row = document.createElement('div');
+        row.className = 'audit-item audit-' + item.type;
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.gap = '8px';
+        if (item._isNearFocus) {
+          row.style.background = 'rgba(41, 227, 237, 0.08)';
+          row.style.borderLeft = '3px solid var(--accent-hover)';
+          row.style.paddingLeft = '6px';
+        }
+
+        var textSpan = document.createElement('span');
+        textSpan.textContent = item.msg;
+        textSpan.style.cursor = 'pointer';
+        textSpan.title = 'Jump to ' + item.fileName + ':' + item.lineNum;
+        textSpan.addEventListener('click', function() {
+          jumpToFileLine(item.fileName, item.lineNum);
+        });
+
+        var ignoreBtn = document.createElement('button');
+        ignoreBtn.type = 'button';
+        ignoreBtn.textContent = 'Ignore';
+        ignoreBtn.title = 'Mute this audit item';
+        ignoreBtn.style.padding = '1px 7px';
+        ignoreBtn.style.fontSize = '11px';
+        ignoreBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          ignoredAuditMap[item.key] = true;
+          saveIgnoredAuditSet(ignoredAuditMap);
+          refreshIgnoredAuditButton();
+          document.getElementById('btnRunAudit').click();
+        });
+
+        row.appendChild(textSpan);
+        row.appendChild(ignoreBtn);
+        out.appendChild(row);
+      });
+    }
+  });
+
+  document.getElementById('btnBuildPreview').addEventListener('click', function() {
+    var out = document.getElementById('protoResults');
+    var inoFiles = files.filter(function(f) { return f.name.endsWith('.ino'); });
+    if (inoFiles.length === 0) {
+      out.innerHTML = '<div class="audit-item audit-warn">No .ino files currently open.</div>';
+      return;
+    }
+    var merged = inoFiles.map(function(f) { return '// ===== ' + f.name + ' =====\n' + f.content; }).join('\n\n');
+    var fnRegex = /^([a-zA-Z_][\w\s\*&]+?)\s+([a-zA-Z_]\w*)\s*\(([^;{}()]*)\)\s*\{/gm;
+    var protos = [];
+    var m;
+    while ((m = fnRegex.exec(merged)) !== null) {
+      var ret = m[1].trim();
+      var name = m[2].trim();
+      var args = m[3].trim();
+      if (['if', 'while', 'for', 'switch'].indexOf(name) === -1) {
+        protos.push(ret + ' ' + name + '(' + args + ');');
+      }
+    }
+    out.innerHTML =
+      '<div class="audit-item audit-info">Extracted Prototypes (' + protos.length + '):</div>' +
+      '<pre style="background:#07090b;padding:8px;border-radius:4px;margin-bottom:10px;color:var(--kw-type);overflow-x:auto;">' + escapeHtml(protos.join('\n') || '// None') + '</pre>' +
+      '<div class="audit-item audit-info">Merged .INO Order (' + inoFiles.map(function(f) { return f.name; }).join(' -> ') + '):</div>' +
+      '<pre style="background:#07090b;padding:8px;border-radius:4px;white-space:pre-wrap;">' + escapeHtml(merged) + '</pre>';
+  });
+
+  /* File Open / Save / Export */
+  function sortLoadedFiles(list) {
+    return list.sort(function(a, b) {
+      var rank = function(n) { return n.endsWith('.ino') ? 0 : (n.endsWith('.h') ? 1 : 2); };
+      return rank(a.name) - rank(b.name) || a.name.localeCompare(b.name);
+    });
+  }
+
+  document.getElementById('btnOpenDir').addEventListener('click', async function() {
+    if (hasNativeFS) {
+      try {
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        var loaded = [];
+        for await (var entry of dirHandle.values()) {
+          if (entry.kind === 'file') {
+            var lower = entry.name.toLowerCase();
+            if (ALLOWED_EXTS.some(function(ext) { return lower.endsWith(ext); })) {
+              var fileObj = await entry.getFile();
+              var text = await fileObj.text();
+              loaded.push({ name: entry.name, content: text, dirty: false, handle: entry });
+            }
+          }
+        }
+        if (loaded.length === 0) {
+          alert('No .ino, .h, or .cpp files found in the selected folder.');
+          return;
+        }
+        files = sortLoadedFiles(loaded);
+        activeIndex = 0;
+        folderNameEl.textContent = dirHandle.name;
+        statusLeft.textContent = 'Opened "' + dirHandle.name + '" (' + files.length + ' files)';
+        syncEditorFromState();
+        saveSessionState();
+      } catch (err) {
+        if (err && err.name !== 'AbortError') alert('Folder open error: ' + err.message);
+      }
+    } else {
+      fallbackDirInput.value = '';
+      fallbackDirInput.click();
+    }
+  });
+
+  fallbackDirInput.addEventListener('change', async function(e) {
+    var fileList = Array.prototype.slice.call(e.target.files || []);
+    if (fileList.length === 0) return;
+
+    var filtered = fileList.filter(function(f) {
+      var lower = f.name.toLowerCase();
+      var depth = f.webkitRelativePath ? f.webkitRelativePath.split('/').length : 2;
+      return depth <= 2 && ALLOWED_EXTS.some(function(ext) { return lower.endsWith(ext); });
+    });
+
+    if (filtered.length === 0) {
+      alert('No .ino, .h, or .cpp files found in that folder.');
+      return;
+    }
+
+    var loaded = [];
+    for (var i = 0; i < filtered.length; i++) {
+      var text = await filtered[i].text();
+      loaded.push({ name: filtered[i].name, content: text, dirty: false, handle: null });
+    }
+
+    var relPath = filtered[0].webkitRelativePath || '';
+    var folderTitle = relPath.indexOf('/') >= 0 ? relPath.split('/')[0] : 'Imported Folder';
+
+    dirHandle = null;
+    files = sortLoadedFiles(loaded);
+    activeIndex = 0;
+    folderNameEl.textContent = folderTitle;
+    statusLeft.textContent = 'Loaded "' + folderTitle + '" (' + files.length + ' files)';
+    syncEditorFromState();
+    saveSessionState();
+  });
+
+  document.getElementById('btnOpenFiles').addEventListener('click', async function() {
+    if (typeof window.showOpenFilePicker === 'function') {
+      try {
+        var handles = await window.showOpenFilePicker({ multiple: true });
+        for (var i = 0; i < handles.length; i++) {
+          var f = await handles[i].getFile();
+          var text = await f.text();
+          upsertFile(f.name, text, handles[i]);
+        }
+        folderNameEl.textContent = dirHandle ? dirHandle.name : 'Selected Files';
+        syncEditorFromState();
+      } catch (err) {
+        if (err && err.name !== 'AbortError') alert('File open error: ' + err.message);
+      }
+    } else {
+      fallbackFilesInput.value = '';
+      fallbackFilesInput.click();
+    }
+  });
+
+  fallbackFilesInput.addEventListener('change', async function(e) {
+    var selected = Array.prototype.slice.call(e.target.files || []);
+    if (selected.length === 0) return;
+    for (var i = 0; i < selected.length; i++) {
+      var text = await selected[i].text();
+      upsertFile(selected[i].name, text, null);
+    }
+    folderNameEl.textContent = 'Selected Files';
+    statusLeft.textContent = 'Loaded ' + selected.length + ' file(s)';
+    syncEditorFromState();
+  });
+
+  function upsertFile(name, content, handle) {
+    var existingIdx = files.findIndex(function(x) { return x.name === name; });
+    if (existingIdx >= 0) {
+      files[existingIdx] = { name: name, content: content, dirty: false, handle: handle };
+      activeIndex = existingIdx;
+    } else {
+      files.push({ name: name, content: content, dirty: false, handle: handle });
+      activeIndex = files.length - 1;
+    }
+  }
+
+  document.getElementById('btnNewFile').addEventListener('click', async function() {
+    var name = prompt('Enter new filename (e.g. Display.h, Display.cpp, Helpers.ino):');
+    if (!name || !name.trim()) return;
+    var clean = name.trim();
+    if (files.some(function(f) { return f.name === clean; })) {
+      alert('A file with that name is already open.');
+      return;
+    }
+    var handle = null;
+    if (dirHandle) {
+      try {
+        handle = await dirHandle.getFileHandle(clean, { create: true });
+      } catch (e) {}
+    }
+    var boilerplate = '';
+    if (clean.endsWith('.h')) {
+      var guard = clean.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+      boilerplate = '#ifndef ' + guard + '\n#define ' + guard + '\n\n#include <Arduino.h>\n\n#endif // ' + guard + '\n';
+    } else if (clean.endsWith('.cpp')) {
+      var hdr = clean.replace(/\.cpp$/, '.h');
+      boilerplate = '#include "' + hdr + '"\n';
+    }
+    files.push({ name: clean, content: boilerplate, dirty: true, handle: handle });
+    activeIndex = files.length - 1;
+    syncEditorFromState();
+  });
+
+  async function writeFileHandle(fileObj) {
+    if (!fileObj.handle) return false;
+    var writable = await fileObj.handle.createWritable();
+    await writable.write(fileObj.content);
+    await writable.close();
+    fileObj.dirty = false;
+    return true;
+  }
+
+  function downloadSingleFile(f) {
+    var blob = new Blob([f.content], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+    f.dirty = false;
+    syncEditorFromState();
+  }
+
+  async function saveActiveFile() {
+    var f = files[activeIndex];
+    if (!f) return;
+    if (f.handle) {
+      try {
+        await writeFileHandle(f);
+        statusLeft.textContent = 'Saved ' + f.name + ' to disk';
+        syncEditorFromState();
+      } catch (err) {
+        alert('Save failed: ' + err.message);
+      }
+    } else {
+      downloadSingleFile(f);
+      statusLeft.textContent = 'Exported ' + f.name;
+    }
+  }
+
+  btnSaveActive.addEventListener('click', saveActiveFile);
+
+  btnSaveAll.addEventListener('click', async function() {
+    var targets = files.filter(function(f) { return f.dirty; });
+    if (targets.length === 0) return;
+    var diskCount = 0;
+    var exportCount = 0;
+    for (var i = 0; i < targets.length; i++) {
+      if (targets[i].handle) {
+        await writeFileHandle(targets[i]);
+        diskCount++;
+      } else {
+        downloadSingleFile(targets[i]);
+        exportCount++;
+        await new Promise(function(r) { setTimeout(r, 200); });
+      }
+    }
+    statusLeft.textContent = diskCount ? ('Saved ' + diskCount + ' file(s) to disk') : ('Exported ' + exportCount + ' file(s)');
+    syncEditorFromState();
+  });
+
+  /* Web Serial */
+  var port = null;
+  var reader = null;
+  var keepReading = false;
+
+  var btnSerialConnect = document.getElementById('btnSerialConnect');
+  var btnSerialSend = document.getElementById('btnSerialSend');
+  var btnResetBoard = document.getElementById('btnResetBoard');
+  var serialTxInput = document.getElementById('serialTxInput');
+  var serialLog = document.getElementById('serialLog');
+
+  function appendSerial(text, isTx) {
+    var showTs = document.getElementById('chkTimestamp').checked;
+    var autoScroll = document.getElementById('chkAutoScroll').checked;
+    var span = document.createElement('span');
+    if (isTx) span.className = 'tx';
+
+    if (showTs) {
+      var now = new Date();
+      var ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      var tsSpan = document.createElement('span');
+      tsSpan.className = 'ts';
+      tsSpan.textContent = '[' + ts + '] ';
+      serialLog.appendChild(tsSpan);
+    }
+
+    span.textContent = text;
+    serialLog.appendChild(span);
+    if (autoScroll) {
+      serialLog.scrollTop = serialLog.scrollHeight;
+    }
+  }
+
+  async function readLoop() {
+    var decoder = new TextDecoderStream();
+    var inputDone = port.readable.pipeTo(decoder.writable);
+    reader = decoder.readable.getReader();
+    try {
+      while (keepReading) {
+        var res = await reader.read();
+        if (res.done) break;
+        if (res.value) appendSerial(res.value, false);
+      }
+    } catch (err) {
+      if (keepReading) appendSerial('\n[Serial Read Error: ' + err.message + ']\n', false);
+    } finally {
+      reader.releaseLock();
+      await inputDone.catch(function() {});
+    }
+  }
+
+  async function disconnectSerial() {
+    keepReading = false;
+    if (reader) {
+      try { await reader.cancel(); } catch (_) {}
+    }
+    if (port) {
+      try { await port.close(); } catch (_) {}
+      port = null;
+    }
+    btnSerialConnect.textContent = 'Connect Serial';
+    btnSerialConnect.classList.remove('danger');
+    btnSerialConnect.classList.add('primary');
+    btnSerialSend.disabled = true;
+    btnResetBoard.disabled = true;
+    serialTxInput.disabled = true;
+    appendSerial('\n[Disconnected]\n', false);
+  }
+
+  btnSerialConnect.addEventListener('click', async function() {
+    if (!hasSerial) {
+      alert('Web Serial is only supported on desktop browsers (Brave/Chrome/Edge) over localhost or HTTPS.');
+      return;
+    }
+    if (port) {
+      await disconnectSerial();
+      return;
+    }
+    try {
+      port = await navigator.serial.requestPort();
+      var baudRate = parseInt(document.getElementById('baudRate').value, 10);
+      await port.open({ baudRate: baudRate });
+      keepReading = true;
+      btnSerialConnect.textContent = 'Disconnect';
+      btnSerialConnect.classList.remove('primary');
+      btnSerialConnect.classList.add('danger');
+      btnSerialSend.disabled = false;
+      btnResetBoard.disabled = false;
+      serialTxInput.disabled = false;
+      appendSerial('[Connected at ' + baudRate + ' baud]\n', false);
+      readLoop();
+    } catch (err) {
+      port = null;
+      if (err && err.name !== 'NotFoundError') {
+        alert('Could not open serial port: ' + err.message);
+      }
+    }
+  });
+
+  function getLineEndingChars() {
+    var mode = document.getElementById('lineEnding').value;
+    if (mode === 'nl') return '\n';
+    if (mode === 'crlf') return '\r\n';
+    if (mode === 'cr') return '\r';
+    return '';
+  }
+
+  async function sendSerialData() {
+    if (!port || !port.writable) return;
+    var raw = serialTxInput.value;
+    var payload = raw + getLineEndingChars();
+    var encoder = new TextEncoder();
+    var writer = port.writable.getWriter();
+    try {
+      await writer.write(encoder.encode(payload));
+      appendSerial('> ' + raw + '\n', true);
+      serialTxInput.value = '';
+    } finally {
+      writer.releaseLock();
+    }
+  }
+
+  btnSerialSend.addEventListener('click', sendSerialData);
+  serialTxInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendSerialData();
+  });
+
+  btnResetBoard.addEventListener('click', async function() {
+    if (!port) return;
+    try {
+      await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+      await new Promise(function(r) { setTimeout(r, 100); });
+      await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+      appendSerial('\n[DTR/RTS Reset Pulse Sent]\n', false);
+    } catch (err) {
+      appendSerial('\n[Reset Failed: ' + err.message + ']\n', false);
+    }
+  });
+
+  document.getElementById('btnClearSerial').addEventListener('click', function() {
+    serialLog.innerHTML = '';
+  });
+
+  if (savedSession) {
+    folderNameEl.textContent = savedSession.folderName;
+    syncEditorFromState();
+    statusLeft.textContent = 'Restored ' + files.length + ' previous tab(s)';
+  } else {
+    syncEditorFromState();
+    statusLeft.textContent = 'Ready — open a folder or files to start';
+  }
+})();
+</script>
+</body>
+</html>
