@@ -80,7 +80,7 @@ One RGB LED and a piezo buzzer form a compact status language. See [`Behavior_Fe
 
 ### Browser-based Designer and Monitor
 
-A single HTML page connects to the Arduino through the Web Serial API. Its **Effect Designer** tab designs and tests LED effects and tones, and its **Status Monitor** tab shows a live audio plot and an event log while the controller keeps running normally. See [Browser-Based Designer and Monitor](#browser-based-designer-and-monitor).
+A single HTML page connects to the Arduino through the Web Serial API. Its **Effect Designer** tab designs and tests LED effects and tones, its **Status Monitor** tab shows a live audio plot and an event log while the controller keeps running normally, and its **Code Editor** tab searches the sketch and changes values in the `.ino` files. See [Browser-Based Designer and Monitor](#browser-based-designer-and-monitor).
 
 ---
 
@@ -253,7 +253,7 @@ While this tab is active, normal IR processing, automatic audio control and ordi
   MY_TONE(3300, 0, 25, 2, 35);
   ```
 
-  Click **Copy Code** and paste it into the sketch. You can also paste a statement from the sketch into the box to load its settings. The page does **not** modify the `.ino` files.
+  Click **Copy Code** and paste it into the sketch. You can also paste a statement from the sketch into the box to load its settings. The Effect Designer does **not** modify the `.ino` files; use the [Code Editor tab](#code-editor-tab) for that.
 
 The firmware only applies simple primitives; the browser does the sequencing (flashes, fades and multi-beep tones are sent as timed `RGB_SET` and `TONE_PLAY` commands). Keep the browser tab visible, because background tabs throttle timers.
 
@@ -264,6 +264,35 @@ The Monitor keeps the controller in normal operation (audio logic, IR, LED feedb
 * A scrolling plot of the audio min/max range at 25 Hz, the baseline band, the audio state machine state and the volume-reduction counter, with selectable time window, pause, history scrolling and hover inspection.
 * An event log (volume steps, charging events, accepted IR commands, setting changes, battery readings) with category filters.
 * **Export CSV** for samples and events.
+
+### Code Editor tab
+
+The Code Editor finds settings and functions in the sketch and lets you change them without opening each file by hand. It works without an Arduino connected. If one is connected, opening this tab returns the controller to normal operation.
+
+#### Loading a sketch
+
+The top panel holds the search bar, the two loading buttons and a status message:
+
+* **Open sketch folder** loads the `.ino`, `.h` and `.cpp` files in the folder itself (subfolders are ignored). In desktop Chrome or Edge, changes can be saved straight back into that folder.
+* **Choose files…** loads individual files. Changes can then only be downloaded.
+* The status message after the buttons reads **No sketch loaded** until files are loaded. It then turns green and shows the number of files and, once you open a search result, the file you are working on, for example `3 files loaded · Remote_Control.ino`.
+
+#### Searching and editing
+
+* Type in the search bar to find functions, variables, comments and code lines, for example `stop charging`, `reset`, `loud`, `tone` or `remote control`. Click a result to open it.
+* **Highlighted** numbers can be changed in place. **Grey** numbers are locked, such as pin assignments and serial or ADC setup.
+* Charging voltages are range-checked: the stop value must be 3000–4200 mV and the start value 3000–4000 mV.
+* **Blue** names open a variable and **green** names open a function. A green bar marks a changed line.
+* In `REMOTE_CONTROL_MODE()`, **Add a new remote button** builds a new `case` from a Philips key, an optional Samsung command or your own code, and an LED blink.
+
+#### Saving changes
+
+The **Changes** panel lists every edited line, with **Revert** for each one and **Revert all**.
+
+* **Save to sketch folder** writes the changed files and keeps a `.bak` copy of each previous version.
+* **Download changed files** downloads them, so you can copy them into the sketch folder yourself.
+
+The page cannot compile. After saving, click **Verify** and **Upload** in the Arduino IDE.
 
 ### Simulation mode (no hardware needed)
 
@@ -889,7 +918,7 @@ The current implementation focuses on:
 * battery management
 * low-power operation
 * RGB and tone user feedback
-* a browser-based Designer for effects and a live Monitor for tuning
+* a browser-based Designer for effects, a live Monitor for tuning and a Code Editor for the sketch
 * automatic recovery after serial disconnection
 * persistent configuration
 
