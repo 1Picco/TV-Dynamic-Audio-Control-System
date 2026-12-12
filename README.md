@@ -273,8 +273,8 @@ The Code Editor finds settings and functions in the sketch and lets you change t
 
 The top panel holds the search bar, the two loading buttons and a status message:
 
-* **Open sketch folder** loads the `.ino`, `.h` and `.cpp` files in the folder itself (subfolders are ignored). In desktop Chrome or Edge, changes can be saved straight back into that folder.
-* **Choose files…** loads individual files. Changes can then only be downloaded.
+* **Open sketch folder** loads the `.ino`, `.h` and `.cpp` files in the folder itself (subfolders are ignored). The page only reads the folder; it does not write to it.
+* **Choose files…** loads individual files.
 * The status message after the buttons reads **No sketch loaded** until files are loaded. It then turns green and shows the number of files and, once you open a search result, the file you are working on, for example `3 files loaded · Remote_Control.ino`.
 
 #### Searching and editing
@@ -289,10 +289,9 @@ The top panel holds the search bar, the two loading buttons and a status message
 
 The **Changes** panel lists every edited line, with **Revert** for each one and **Revert all**.
 
-* **Save to sketch folder** writes the changed files and keeps a `.bak` copy of each previous version.
 * **Download changed files** downloads them, so you can copy them into the sketch folder yourself.
 
-The page cannot compile. After saving, click **Verify** and **Upload** in the Arduino IDE.
+The page cannot compile. After copying the files, click **Verify** and **Upload** in the Arduino IDE.
 
 ### Simulation mode (no hardware needed)
 
